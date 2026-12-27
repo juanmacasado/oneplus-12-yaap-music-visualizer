@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.juanmacasado.musicvisualizer.core;
 
 /** Spaces out retries after a failure. Not thread-safe; use it from one thread. */

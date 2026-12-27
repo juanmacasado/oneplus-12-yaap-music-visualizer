@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.juanmacasado.musicvisualizer.core;
 
 import io.github.juanmacasado.musicvisualizer.material.hct.Hct;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.juanmacasado.musicvisualizer.core;
 
 /** Android Visualizer packed signed FFT: [DC, Nyquist, Re1, Im1, ...]. */

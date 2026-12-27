@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.juanmacasado.musicvisualizer.core;
 
 /** When bass beats vibrate the phone. The ids are stored in the settings: never reorder them. */

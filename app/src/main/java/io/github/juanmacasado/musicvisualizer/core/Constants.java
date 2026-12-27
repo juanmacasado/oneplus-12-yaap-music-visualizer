@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.juanmacasado.musicvisualizer.core;
 
 /** Names shared by the settings app and the code that runs inside SystemUI. */

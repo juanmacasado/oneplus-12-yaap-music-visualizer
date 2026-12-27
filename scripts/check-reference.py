@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Check a local SystemUI APK against the module's SystemUI contract without running it.
 
 The contract is scripts/systemui-contract.json, generated from SystemUiContract.java.

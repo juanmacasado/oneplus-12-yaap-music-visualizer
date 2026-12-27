@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Require a signed APK to carry exactly the files of an unsigned APK built from source.
 
 APK signature scheme v3 adds a signing block outside the ZIP entries, and apksigner may change

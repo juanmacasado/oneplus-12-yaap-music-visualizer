@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-or-later
 plugins { id 'com.android.application' }
 
 // scripts/build-sdk.sh reads the literal values below; keep each on its own line.

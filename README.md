@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml/badge.svg)](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml)
 [![Release](https://img.shields.io/github/v/release/juanmacasado/yaap-music-visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/yaap-music-visualizer/releases)
-[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Full-screen album artwork and a real FFT audio visualizer on the lock screen of **YAAP** on the **OnePlus 12 (`waffle`)**, as an Xposed module for SystemUI.
 
@@ -54,4 +54,4 @@ Open the project in Android Studio or run `bash scripts/check-local.sh`. Start w
 
 ## License
 
-[GPL-3.0-only](LICENSE). See [NOTICE](NOTICE) for attribution. YAAP, Android, Vector and Poweramp are separate projects and trademarks of their owners.
+Copyright (C) 2026 YAAP Music Visualizer contributors. Licensed under the [GNU General Public License v3.0 or later](LICENSE), except the parts that keep the [Apache License 2.0](LICENSES/Apache-2.0.txt). See [NOTICE](NOTICE) for attribution. Versions up to 0.4.0-alpha.3 were released under GPL-3.0-only. YAAP, Android, Vector and Poweramp are separate projects and trademarks of their owners.

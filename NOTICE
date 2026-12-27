@@ -1,7 +1,8 @@
 YAAP Music Visualizer
 Copyright 2026 YAAP Music Visualizer contributors
 
-The original module source in this repository is distributed under GPL-3.0-only.
+The original module source in this repository is distributed under
+GPL-3.0-or-later. Versions up to 0.4.0-alpha.3 were released under GPL-3.0-only.
 The earlier development version of this source was licensed under Apache-2.0.
 Its attribution is retained below and its license is in LICENSES/Apache-2.0.txt.
 

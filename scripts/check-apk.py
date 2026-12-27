@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 import sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     assert z.read('assets/xposed_init').strip()==b'io.github.juanmacasado.musicvisualizer.hooks.EntryPoint'
