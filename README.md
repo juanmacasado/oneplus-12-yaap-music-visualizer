@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/juanmacasado/yaap-music-visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/yaap-music-visualizer/releases)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-Full-screen album artwork and a real FFT audio visualizer on the lock screen of **YAAP on the OnePlus 12 (`waffle`)**, as an Xposed module for SystemUI.
+Full-screen album artwork and a real FFT audio visualizer on the lock screen of **YAAP** on the **OnePlus 12 (`waffle`)**, as an Xposed module for SystemUI.
 
 > **Unofficial project.** YAAP Music Visualizer is independent and is not affiliated with, or endorsed by, the YAAP team. Please report problems here, not to YAAP.
 
@@ -46,6 +46,11 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 ## Development
 
 Open the project in Android Studio or run `bash scripts/check-local.sh`. Start with [Building](docs/BUILDING.md), [Architecture](docs/ARCHITECTURE.md) and [Contributing](CONTRIBUTING.md). Changes are listed in the [changelog](CHANGELOG.md), and security issues go through [private reporting](SECURITY.md).
+
+## Related projects
+
+- [OnePlus 12 YAAP FOD Color Fix](https://github.com/juanmacasado/OnePlus-12-YAAP-FOD-Color-Fix): keeps the display colors of the OnePlus 12 after a fingerprint unlock.
+- [YAAP OP12 SUSFS](https://github.com/juanmacasado/YAAP-OP12-SUSFS): hides root mounts from apps on the OnePlus 12 with YAAP.
 
 ## License
 
