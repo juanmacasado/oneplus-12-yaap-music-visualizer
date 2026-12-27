@@ -50,7 +50,7 @@ Open the project in Android Studio or run `bash scripts/check-local.sh`. Start w
 ## Related projects
 
 - [OnePlus 12 YAAP FOD Color Fix](https://github.com/juanmacasado/OnePlus-12-YAAP-FOD-Color-Fix): keeps the display colors of the OnePlus 12 after a fingerprint unlock.
-- [YAAP OP12 SUSFS](https://github.com/juanmacasado/YAAP-OP12-SUSFS): hides root mounts from apps on the OnePlus 12 with YAAP.
+- [OnePlus 12 YAAP SUSFS](https://github.com/juanmacasado/OnePlus-12-YAAP-SUSFS): hides root mounts from apps on the OnePlus 12 with YAAP.
 
 ## License
 
