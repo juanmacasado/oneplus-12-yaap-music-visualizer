@@ -6,6 +6,7 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ### Changed
 
+- The project is now called OnePlus 12 YAAP Music Visualizer on GitHub, like the author's other projects. The app keeps its name and package ID, and old links still work.
 - The license is now GPL-3.0-or-later instead of GPL-3.0-only, like the author's other projects. Released versions keep their license.
 
 ## 0.4.0-alpha.3 – 2026-12-08

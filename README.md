@@ -1,7 +1,7 @@
-# YAAP Music Visualizer
+# OnePlus 12 YAAP Music Visualizer
 
-[![Verify](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml/badge.svg)](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml)
-[![Release](https://img.shields.io/github/v/release/juanmacasado/yaap-music-visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/yaap-music-visualizer/releases)
+[![Verify](https://github.com/juanmacasado/OnePlus-12-YAAP-Music-Visualizer/actions/workflows/verify.yml/badge.svg)](https://github.com/juanmacasado/OnePlus-12-YAAP-Music-Visualizer/actions/workflows/verify.yml)
+[![Release](https://img.shields.io/github/v/release/juanmacasado/OnePlus-12-YAAP-Music-Visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/OnePlus-12-YAAP-Music-Visualizer/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Full-screen album artwork and a real FFT audio visualizer on the lock screen of **YAAP** on the **OnePlus 12 (`waffle`)**, as an Xposed module for SystemUI.
@@ -30,7 +30,7 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 
 ## Installation
 
-1. Download `YAAP-Music-Visualizer-<version>.apk` from [Releases](https://github.com/juanmacasado/yaap-music-visualizer/releases). `SHA256SUMS` next to it has the checksum.
+1. Download `YAAP-Music-Visualizer-<version>.apk` from [Releases](https://github.com/juanmacasado/OnePlus-12-YAAP-Music-Visualizer/releases). `SHA256SUMS` next to it has the checksum.
 2. Install it and enable the module for **System UI** (`com.android.systemui`) in your Xposed manager. Reload SystemUI or reboot.
 3. With both effects still off, check that PIN and fingerprint unlock work. Then enable **Full-screen album artwork** and **Audio visualizer** in the app and play some music; they start with a recommended setup that you can adjust.
 
@@ -41,7 +41,7 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 - **Artwork does not appear:** artwork depends on what the music app publishes to Android. Check that the lock screen shows notifications and media at all.
 - **Pulse shows no bars:** some audio routes (offload, USB DACs, some Bluetooth codecs) do not expose an FFT. Silence produces no bars on purpose.
 - **Something misbehaves:** open the app and tap **Disable both effects**, or disable the module in your Xposed manager. [Recovery](docs/RECOVERY.md) also covers doing it over ADB.
-- **Reporting a bug:** include the short output of `adb logcat -s YAAPMusicVisualizer` in a [bug report](https://github.com/juanmacasado/yaap-music-visualizer/issues/new/choose). The log never contains song titles.
+- **Reporting a bug:** include the short output of `adb logcat -s YAAPMusicVisualizer` in a [bug report](https://github.com/juanmacasado/OnePlus-12-YAAP-Music-Visualizer/issues/new/choose). The log never contains song titles.
 
 ## Development
 
