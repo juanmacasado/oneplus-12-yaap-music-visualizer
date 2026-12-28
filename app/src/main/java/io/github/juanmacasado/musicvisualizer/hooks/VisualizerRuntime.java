@@ -23,6 +23,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import io.github.juanmacasado.musicvisualizer.audio.PulseCapture;
 import io.github.juanmacasado.musicvisualizer.config.ConfigClient;
+import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
 import io.github.juanmacasado.musicvisualizer.core.AlbumColors;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
@@ -37,6 +38,7 @@ import io.github.juanmacasado.musicvisualizer.media.MediaTracker;
 import io.github.juanmacasado.musicvisualizer.media.NotificationArtwork;
 import io.github.juanmacasado.musicvisualizer.ui.SafeOverlay;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Owned resources belong to one attached WindowRootView. All view mutations run on main. */
 public final class VisualizerRuntime {
@@ -47,7 +49,8 @@ public final class VisualizerRuntime {
     private final ViewGroup root;
     private final String[] windowGuards;
     private final Context context;
-    private final Runnable failure;
+    private final Consumer<Throwable> failure;
+    private final StatusReporter status;
     private final MediaTracker media;
     private final ArtworkLoader artwork;
     private final ConfigClient config;
@@ -80,10 +83,15 @@ public final class VisualizerRuntime {
     private final Runnable recheckPlayback = this::queueRender;
     private boolean playbackWatched, backgroundHaptics;
 
-    public VisualizerRuntime(ViewGroup root, String[] windowGuards, Runnable failure) {
+    public VisualizerRuntime(
+            ViewGroup root,
+            String[] windowGuards,
+            Consumer<Throwable> failure,
+            StatusReporter status) {
         this.root = root;
         this.context = root.getContext();
         this.failure = failure;
+        this.status = status;
         this.windowGuards = windowGuards;
         artwork =
                 new ArtworkLoader(
@@ -185,6 +193,7 @@ public final class VisualizerRuntime {
                                     options = value;
                                     primaryUser = primary;
                                     privacy = lockscreen;
+                                    status.active();
                                     if (changed) {
                                         firstSnapshot = false;
                                         ModuleLog.i(
@@ -213,7 +222,7 @@ public final class VisualizerRuntime {
             action.run();
         } catch (Throwable error) {
             ModuleLog.e("Async callback failed", error);
-            failure.run();
+            failure.accept(error);
         }
     }
 
@@ -284,7 +293,7 @@ public final class VisualizerRuntime {
             queueRender();
         } catch (Throwable error) {
             ModuleLog.e("Failed to check the lockscreen state", error);
-            failure.run();
+            failure.accept(error);
         }
     }
 
@@ -322,6 +331,7 @@ public final class VisualizerRuntime {
     private void reportRender(String reason) {
         if (reason.equals(lastRenderReason)) return;
         lastRenderReason = reason;
+        status.render(reason);
         ModuleLog.i("Render: " + reason);
     }
 
@@ -478,7 +488,7 @@ public final class VisualizerRuntime {
             } else closeCapture();
         } catch (Throwable e) {
             ModuleLog.e("Safety check failed; disabled for this process", e);
-            failure.run();
+            failure.accept(e);
         }
     }
 
@@ -499,11 +509,20 @@ public final class VisualizerRuntime {
                     new PulseCapture(
                             context,
                             main,
-                            bands -> {
-                                if (!closed
-                                        && overlay != null
-                                        && overlay.getVisibility() == View.VISIBLE)
-                                    overlay.pulse.data(bands);
+                            new PulseCapture.Listener() {
+                                @Override
+                                public void onBands(float[] bands) {
+                                    status.pulse("receiving audio");
+                                    if (!closed
+                                            && overlay != null
+                                            && overlay.getVisibility() == View.VISIBLE)
+                                        overlay.pulse.data(bands);
+                                }
+
+                                @Override
+                                public void onUnavailable(String reason) {
+                                    status.pulse("unavailable: " + reason);
+                                }
                             });
         return capture;
     }

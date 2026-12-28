@@ -7,20 +7,20 @@ body:
       value: |
         Keep logs short and remove device serials, account names and media titles.
         Report security problems privately instead (see the link on the previous page).
-  - type: input
-    id: module
+  - type: textarea
+    id: diagnostic
     attributes:
-      label: Module version
-      description: Shown at the bottom of the settings screen.
-      placeholder: 0.3.0-alpha.2
+      label: Diagnostic
+      description: Tap **Copy diagnostic** in the app and paste it here. If the app does not open, write the module version instead.
+      render: text
     validations:
       required: true
   - type: input
     id: rom
     attributes:
       label: YAAP version
-      description: Android version and build date from Settings → About phone.
-      placeholder: Android 17, 2026-11-20
+      description: The full version name from Settings → About phone.
+      placeholder: 17-Vanilla-waffle-20261208
     validations:
       required: true
   - type: input

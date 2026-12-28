@@ -4,6 +4,12 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+### Added
+
+- **Module status** in the app. It asks the module inside SystemUI directly and shows whether it is active, not loaded, waiting for a SystemUI reload after an update, not compatible with the YAAP build, or stopped after an error.
+- **Copy diagnostic** puts a short report without personal data on the clipboard, for bug reports.
+- **Protection against restart loops.** If SystemUI restarts three times in a row within a minute each, the module stays paused at the next start and installs no hooks. **Try again** in the app, a module update or an OTA ends the pause.
+
 ## 0.4.0-alpha.4 – 2026-12-28
 
 ### Added

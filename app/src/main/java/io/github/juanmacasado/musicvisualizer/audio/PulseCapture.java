@@ -33,6 +33,9 @@ public final class PulseCapture {
 
     public interface Listener {
         void onBands(float[] bands);
+
+        /** No spectrum can be read; capture waits before trying again. */
+        void onUnavailable(String reason);
     }
 
     private final Handler main;
@@ -257,6 +260,7 @@ public final class PulseCapture {
                 requested = false;
                 retry.fail(SystemClock.uptimeMillis());
                 latest.set(null);
+                listener.onUnavailable(reason);
             }
         });
     }
