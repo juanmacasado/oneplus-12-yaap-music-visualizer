@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.4.0-beta.1 – 2026-12-28
+
 ### Added
 
 - **Module status** in the app. It asks the module inside SystemUI directly and shows whether it is active, not loaded, waiting for a SystemUI reload after an update, not compatible with the YAAP build, or stopped after an error.
