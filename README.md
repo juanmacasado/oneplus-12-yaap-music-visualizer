@@ -31,7 +31,7 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 
 | YAAP on OnePlus 12 | Status |
 | --- | --- |
-| Android 17 (API 37) | Verified on hardware with 0.4.0-beta.2 on the YAAP build of 2026-12-08: artwork, Pulse, transitions, fingerprint and settings. |
+| Android 17 (API 37) | Verified on hardware with 0.4.0-beta.2 on the YAAP build of 2026-12-08: artwork, Pulse on the speaker and over Bluetooth, transitions, fingerprint and settings. |
 | Android 15 and 16 (API 35–36) | Supported from YAAP source; not yet verified on hardware. |
 | Later versions | Checked at startup; the module disables itself if SystemUI changed. |
 
@@ -46,7 +46,7 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 ## Troubleshooting
 
 - **Artwork does not appear:** artwork depends on what the music app publishes to Android. Check that the lock screen shows notifications and media at all.
-- **Pulse shows no bars:** some audio routes (offload, USB DACs, some Bluetooth codecs) do not expose an FFT. Silence produces no bars on purpose.
+- **Pulse shows no bars:** some audio routes may not expose an FFT. The speaker and Bluetooth are verified; USB DACs, Hi-Res and offload playback are not yet. Silence produces no bars on purpose.
 - **Nothing appears at all:** open the app and check **Module status** at the top. It says whether the module is loaded and, if it stopped, why.
 - **Something misbehaves:** open the app and tap **Disable both effects**, or disable the module in your Xposed manager. [Recovery](docs/RECOVERY.md) also covers doing it over ADB.
 - **Reporting a bug:** tap **Copy diagnostic** in the app and paste it into a [bug report](https://github.com/juanmacasado/oneplus-12-yaap-music-visualizer/issues/new/choose). If you can, add the short output of `adb logcat -s YAAPMusicVisualizer`. Neither contains song titles.

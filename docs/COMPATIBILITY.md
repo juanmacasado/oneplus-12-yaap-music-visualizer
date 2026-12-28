@@ -31,6 +31,6 @@ Use SDK 35 for Android 15 and 36 for Android 16. The checker reads class definit
 | Lock screen privacy settings | Hiding notifications or lock screen media hides both effects. With sensitive content hidden, artwork and album colors still show. |
 | Resolution change and rotation | Render only with valid, aligned sensor geometry. |
 | Pulse only | Bars respond to locally played audio. Silence or unavailable FFT produces no fabricated bars. |
-| Bluetooth, USB, Hi-Res or offload | Verify each route separately. The module does not switch audio routing. |
+| Bluetooth, USB, Hi-Res or offload | Verify each route separately. The module does not switch audio routing. Bluetooth is in daily use by the maintainer; USB, Hi-Res and offload are still unverified. |
 | Bass vibration | "Only while Pulse is shown" ticks only with Pulse on screen; "Whenever music plays" also ticks with the screen off or unlocked. Turning off media vibration in Android silences both. |
 | Both effects | Artwork and FFT work together after the independent checks pass. |
