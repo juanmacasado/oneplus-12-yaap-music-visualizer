@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.4.0-alpha.4 – 2026-12-28
+
 ### Added
 
 - New Pulse color mode: **Album artwork, most vivid color**. It takes the most striking color of the artwork, as the lock screen visualizer of CyanogenMod and LineageOS did. The previous mode, now called **Album artwork, as in Android's media player**, is still the default. Artwork without vivid colors uses the player's color in both.
