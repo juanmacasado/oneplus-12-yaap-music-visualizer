@@ -23,12 +23,12 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import io.github.juanmacasado.musicvisualizer.audio.PulseCapture;
 import io.github.juanmacasado.musicvisualizer.config.ConfigClient;
+import io.github.juanmacasado.musicvisualizer.core.AlbumColors;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenGate;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenPrivacy;
 import io.github.juanmacasado.musicvisualizer.core.Options;
-import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
 import io.github.juanmacasado.musicvisualizer.core.VisibilityPolicy;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
 import io.github.juanmacasado.musicvisualizer.media.ArtworkLoader;
@@ -63,7 +63,7 @@ public final class VisualizerRuntime {
     private MediaMetadata selectedMetadata, metadata, requestedArt;
     private Icon requestedNotificationArt;
     private Bitmap bitmap;
-    private int albumColor = Options.DEFAULT_COLOR;
+    private AlbumColors albumColors = AlbumColors.NONE;
     private boolean playing, closed, receiverRegistered, primaryUser, forcedFinger;
     private boolean userSwitched,
             screenOff,
@@ -89,11 +89,11 @@ public final class VisualizerRuntime {
                 new ArtworkLoader(
                         context,
                         main,
-                        (art, color) ->
+                        (art, colors) ->
                                 guarded(() -> {
                                     if (closed) return;
                                     bitmap = art;
-                                    albumColor = color;
+                                    albumColors = colors;
                                     artworkPending = false;
                                     if (overlay != null) {
                                         overlay.art.setBitmap(showArtwork() ? art : null);
@@ -268,8 +268,8 @@ public final class VisualizerRuntime {
     }
 
     private int pulseTint() {
-        return options.colorMode == PulseColorMode.ALBUM && privacy.mayShowArtwork()
-                ? albumColor
+        return options.colorMode.usesArtwork() && privacy.mayShowArtwork()
+                ? albumColors.forMode(options.colorMode)
                 : options.color;
     }
 
@@ -442,7 +442,7 @@ public final class VisualizerRuntime {
             boolean needArtwork =
                     showArt
                             || (showPulse
-                                    && options.colorMode == PulseColorMode.ALBUM
+                                    && options.colorMode.usesArtwork()
                                     && privacy.mayShowArtwork());
             if (needArtwork && metadata != null) {
                 Icon notificationArt =
@@ -541,7 +541,7 @@ public final class VisualizerRuntime {
         requestedArt = null;
         requestedNotificationArt = null;
         bitmap = null;
-        albumColor = Options.DEFAULT_COLOR;
+        albumColors = AlbumColors.NONE;
         artworkPending = false;
         if (overlay != null) {
             overlay.art.clear();

@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 
 public final class SettingsActivity extends Activity {
     private static final int PRIMARY = 0xfff1f5f4;
@@ -131,8 +132,14 @@ public final class SettingsActivity extends Activity {
                     R.string.color_custom,
                     R.string.color_album,
                     R.string.color_accent,
-                    R.string.color_lava_lamp
-                });
+                    R.string.color_lava_lamp,
+                    R.string.color_album_vivid
+                },
+                PulseColorMode.ALBUM.id,
+                PulseColorMode.ALBUM_VIVID.id,
+                PulseColorMode.ACCENT.id,
+                PulseColorMode.LAVA_LAMP.id,
+                PulseColorMode.CUSTOM.id);
         choice(
                 pulse,
                 getString(R.string.bass_haptics),
@@ -236,10 +243,16 @@ public final class SettingsActivity extends Activity {
     /**
      * A row showing the current choice; tapping it opens a single-choice dialog. {@code labels[i]}
      * names the setting value {@code i}, matching the ids of {@link PulseStyleId} and {@link
-     * PulseColorMode}.
+     * PulseColorMode}. The dialog lists the values in {@code order}, or by value without one.
      */
     private void choice(
-            LinearLayout parent, String title, Options.Range setting, int value, int[] labels) {
+            LinearLayout parent,
+            String title,
+            Options.Range setting,
+            int value,
+            int[] labels,
+            int... order) {
+        int[] values = order.length > 0 ? order : IntStream.range(0, labels.length).toArray();
         LinearLayout row = column();
         row.setMinimumHeight(dp(56));
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -254,18 +267,22 @@ public final class SettingsActivity extends Activity {
         add(parent, row, 10);
         int[] selected = {value};
         row.setOnClickListener(view -> {
-            CharSequence[] items = new CharSequence[labels.length];
-            for (int i = 0; i < labels.length; i++) items[i] = getString(labels[i]);
+            CharSequence[] items = new CharSequence[values.length];
+            int checked = 0;
+            for (int i = 0; i < values.length; i++) {
+                items[i] = getString(labels[values[i]]);
+                if (values[i] == selected[0]) checked = i;
+            }
             new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setSingleChoiceItems(
                             items,
-                            selected[0],
+                            checked,
                             (dialog, which) -> {
-                                selected[0] = which;
+                                selected[0] = values[which];
                                 current.setText(items[which]);
                                 row.setContentDescription(title + ", " + items[which]);
-                                prefs.edit().putInt(setting.key(), which).apply();
+                                prefs.edit().putInt(setting.key(), values[which]).apply();
                                 notifySettingsChanged();
                                 dialog.dismiss();
                             })

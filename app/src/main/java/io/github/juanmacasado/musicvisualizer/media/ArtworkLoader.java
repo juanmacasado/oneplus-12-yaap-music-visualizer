@@ -13,9 +13,8 @@ import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.net.Uri;
 import android.os.Handler;
-import io.github.juanmacasado.musicvisualizer.core.AlbumAccent;
+import io.github.juanmacasado.musicvisualizer.core.AlbumColors;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
-import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -33,7 +32,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class ArtworkLoader {
     public interface Listener {
-        void onArtwork(Bitmap bitmap, int color);
+        void onArtwork(Bitmap bitmap, AlbumColors colors);
     }
 
     private static final int LIMIT = 8 * 1024 * 1024, EDGE = 1024;
@@ -73,13 +72,13 @@ public final class ArtworkLoader {
         long token = ++generation;
         worker.getQueue().clear();
         if (metadata == null) {
-            listener.onArtwork(null, Options.DEFAULT_COLOR);
+            listener.onArtwork(null, AlbumColors.NONE);
             return;
         }
         worker.execute(() -> {
             if (token != generation) return;
             Bitmap bitmap = null;
-            int color = Options.DEFAULT_COLOR;
+            AlbumColors colors = AlbumColors.NONE;
             try {
                 int playerUid = uidOf(player);
                 for (String key :
@@ -116,14 +115,14 @@ public final class ArtworkLoader {
                     bitmap = decodeIcon(notificationArt, playerUid);
                     if (bitmap != null) ModuleLog.i("Artwork source: SystemUI media notification");
                 }
-                if (bitmap != null) color = albumColor(bitmap);
+                if (bitmap != null) colors = albumColors(bitmap);
             } catch (Exception | OutOfMemoryError e) {
                 bitmap = null;
             }
             Bitmap ready = bitmap;
-            int tint = color;
+            AlbumColors found = colors;
             main.post(() -> {
-                if (!closed && token == generation) listener.onArtwork(ready, tint);
+                if (!closed && token == generation) listener.onArtwork(ready, found);
             });
         });
     }
@@ -208,15 +207,14 @@ public final class ArtworkLoader {
     }
 
     /**
-     * The color of SystemUI's media player for this artwork: the Material You accent from {@link
-     * AlbumAccent}. {@link WallpaperColors#fromBitmap} scales the image down itself; this runs on
-     * the worker thread.
+     * The album colors of this artwork. {@link WallpaperColors#fromBitmap} scales the image down
+     * itself; this runs on the worker thread.
      */
-    static int albumColor(Bitmap bitmap) {
+    static AlbumColors albumColors(Bitmap bitmap) {
         try {
-            return AlbumAccent.fromPopulation(population(WallpaperColors.fromBitmap(bitmap)));
+            return AlbumColors.fromPopulation(population(WallpaperColors.fromBitmap(bitmap)));
         } catch (RuntimeException e) {
-            return Options.DEFAULT_COLOR;
+            return AlbumColors.NONE;
         }
     }
 

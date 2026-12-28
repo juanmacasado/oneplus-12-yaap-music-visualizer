@@ -107,7 +107,7 @@ public final class OptionsTest {
                 new Options(Map.of("albumColors", false, "colorMode", 3)).colorMode);
         assertEquals(
                 "out of range is clamped",
-                PulseColorMode.LAVA_LAMP,
+                PulseColorMode.ALBUM_VIVID,
                 new Options(Map.of("colorMode", 99)).colorMode);
     }
 

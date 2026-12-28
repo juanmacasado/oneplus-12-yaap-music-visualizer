@@ -9,8 +9,7 @@ public final class PulseColors {
     private PulseColors() {}
 
     /**
-     * @param tint the album or custom color the runtime chose for {@link PulseColorMode#ALBUM} and
-     *     {@link PulseColorMode#CUSTOM}
+     * @param tint the album or custom color the runtime chose for the modes that need one
      * @param accent the system accent color
      */
     public static int resolve(PulseColorMode mode, int tint, int accent, long uptimeMs) {
