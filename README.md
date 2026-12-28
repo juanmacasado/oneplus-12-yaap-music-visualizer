@@ -8,6 +8,13 @@ Full-screen album artwork and a real FFT audio visualizer on the lock screen of 
 
 > **Unofficial project.** YAAP Music Visualizer is independent and is not affiliated with, or endorsed by, the YAAP team. Please report problems here, not to YAAP.
 
+<p align="center">
+  <img src="docs/images/lock-screen-bars.webp" width="24%" alt="Lock screen with blurred album artwork and solid bars in the color of the media player">
+  <img src="docs/images/lock-screen-neon.webp" width="24%" alt="The same lock screen with neon bars">
+  <img src="docs/images/lock-screen-waveform.webp" width="24%" alt="The same lock screen with a filled waveform">
+  <img src="docs/images/settings.webp" width="24%" alt="Settings with a live preview of Pulse, its style and its color">
+</p>
+
 ## Features
 
 - **Album artwork** fills the lock screen while music plays, with adjustable blur and dimming previewed live in the settings.
@@ -24,7 +31,7 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 
 | YAAP on OnePlus 12 | Status |
 | --- | --- |
-| Android 17 (API 37) | Verified on hardware with 0.3.0-alpha.2: artwork and Pulse during playback, pause and resume. |
+| Android 17 (API 37) | Verified on hardware with 0.4.0-beta.2 on the YAAP build of 2026-12-08: artwork, Pulse, transitions, fingerprint and settings. |
 | Android 15 and 16 (API 35–36) | Supported from YAAP source; not yet verified on hardware. |
 | Later versions | Checked at startup; the module disables itself if SystemUI changed. |
 
