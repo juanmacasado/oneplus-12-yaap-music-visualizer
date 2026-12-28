@@ -35,6 +35,7 @@ public final class PulseColorsTest {
         int tint = 0x00336699, accent = 0x0012ab34;
         assertEquals(0xff336699, PulseColors.resolve(PulseColorMode.CUSTOM, tint, accent, 0));
         assertEquals(0xff336699, PulseColors.resolve(PulseColorMode.ALBUM, tint, accent, 0));
+        assertEquals(0xff336699, PulseColors.resolve(PulseColorMode.ALBUM_VIVID, tint, accent, 0));
         assertEquals(0xff12ab34, PulseColors.resolve(PulseColorMode.ACCENT, tint, accent, 0));
         assertEquals(0xffff0000, PulseColors.resolve(PulseColorMode.LAVA_LAMP, tint, accent, 0));
     }
@@ -42,6 +43,10 @@ public final class PulseColorsTest {
     @Test
     public void unknownIdsFallBack() {
         assertEquals(PulseColorMode.ALBUM, PulseColorMode.of(-1));
+        for (PulseColorMode mode : PulseColorMode.values()) {
+            assertEquals("ids index the settings labels", mode.ordinal(), mode.id);
+            assertEquals(mode, PulseColorMode.of(mode.id));
+        }
         assertEquals(PulseStyleId.SOLID, PulseStyleId.of(99));
     }
 }

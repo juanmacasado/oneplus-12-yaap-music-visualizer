@@ -4,6 +4,10 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+### Added
+
+- New Pulse color mode: **Album artwork, most vivid color**. It takes the most striking color of the artwork, as the lock screen visualizer of CyanogenMod and LineageOS did. The previous mode, now called **Album artwork, as in Android's media player**, is still the default. Artwork without vivid colors uses the player's color in both.
+
 ### Changed
 
 - The project is now called OnePlus 12 YAAP Music Visualizer on GitHub, like the author's other projects. The app keeps its name and package ID, and old links still work.

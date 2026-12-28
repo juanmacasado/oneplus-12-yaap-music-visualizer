@@ -5,17 +5,24 @@ package io.github.juanmacasado.musicvisualizer.core;
 public enum PulseColorMode {
     /** The color the user typed. */
     CUSTOM(0),
-    /** A color taken from the album artwork, when lock screen privacy allows it. */
+    /** The media player's Material You color, when lock screen privacy allows it. */
     ALBUM(1),
     /** The system's Material You accent color. */
     ACCENT(2),
     /** A hue that keeps cycling through the color wheel. */
-    LAVA_LAMP(3);
+    LAVA_LAMP(3),
+    /** The most striking color of the artwork, when lock screen privacy allows it. */
+    ALBUM_VIVID(4);
 
     public final int id;
 
     PulseColorMode(int id) {
         this.id = id;
+    }
+
+    /** Whether the color comes from the album artwork. */
+    public boolean usesArtwork() {
+        return this == ALBUM || this == ALBUM_VIVID;
     }
 
     /** Unknown ids fall back to the album color, the default. */

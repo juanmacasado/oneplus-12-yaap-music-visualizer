@@ -30,7 +30,8 @@
     <string name="haptics_while_playing">Whenever music plays</string>
     <string name="bass_haptics_note">A light tick on bass beats. Follows Android\'s media vibration setting. \"Whenever music plays\" keeps listening with the screen off and uses more battery.</string>
     <string name="color_custom">Custom color</string>
-    <string name="color_album">Album artwork</string>
+    <string name="color_album">Album artwork, as in Android\'s media player</string>
+    <string name="color_album_vivid">Album artwork, most vivid color</string>
     <string name="color_accent">System accent</string>
     <string name="color_lava_lamp">Lava lamp</string>
     <string name="prefer_player_session">Prefer player audio session (experimental)</string>
