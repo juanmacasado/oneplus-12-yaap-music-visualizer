@@ -25,6 +25,7 @@ Use SDK 35 for Android 15 and 36 for Android 16. The checker reads class definit
 | Module status | **Active** with the module loaded, **Not loaded** after disabling it and reloading SystemUI, and **Update not loaded yet** after installing another version without reloading. |
 | Load with both effects off | No overlay or FFT capture. Normal sleep, wake, PIN and fingerprint. |
 | Artwork only | Artwork shows while playing, leaves the original background on pause and returns on resume. |
+| Transitions | Artwork and Pulse fade in, fade out on pause and blend between songs. The fingerprint, PIN and unlocking hide them at once. |
 | Track change and no artwork | Show the current track's cover when available. Leave the original background for a track without a readable cover. |
 | PIN, fingerprint press, AOD, quick settings and unlock | Effects are hidden during these states. The fingerprint region is clear when the layer is allowed. |
 | Lock screen privacy settings | Hiding notifications or lock screen media hides both effects. With sensitive content hidden, artwork and album colors still show. |

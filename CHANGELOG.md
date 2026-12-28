@@ -4,6 +4,15 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+### Added
+
+- **Smooth transitions.** Artwork and Pulse fade in when they appear and out when the music stops. Between two songs, the new artwork fades in over the previous one and the bars blend to the new color. PIN, fingerprint, unlocking and quick settings still hide everything at once.
+- **Pulse preview** in the settings, drawn by the same code as the lock screen and moved by a made-up spectrum.
+- **Color picker** for the custom color, with hue, saturation and brightness. Picking a color also selects the custom color mode.
+- **Show for:** choose the players the effects appear for. It replaces "Show only for Poweramp"; if that was on, Poweramp stays the only chosen player. The list needs no permission.
+- **Restore recommended look**, which keeps the effects on or off and your players.
+- **Spanish** translation. Android's per-app language setting lets you choose between English and Spanish.
+
 ## 0.4.0-beta.1 – 2026-12-28
 
 ### Added

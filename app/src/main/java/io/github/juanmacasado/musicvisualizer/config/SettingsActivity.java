@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -29,28 +27,28 @@ import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
 import io.github.juanmacasado.musicvisualizer.core.PulseStyleId;
 import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
-import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 
 public final class SettingsActivity extends Activity {
-    private static final int PRIMARY = 0xfff1f5f4;
-    private static final int SECONDARY = 0xffa7b1ae;
-    private static final int ACCENT = 0xff83e5cd;
-    private static final int BORDER = 0xff2c3232;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, Integer> pendingSliders = new HashMap<>();
     private final Runnable saveSliders = this::flushSliders;
     private SharedPreferences prefs;
     private StatusCard status;
+    private Widgets ui;
+    private ArtworkPreview artworkPreview;
+    private PulsePreview pulsePreview;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences(ConfigProvider.PREFS, MODE_PRIVATE);
+        ui = new Widgets(this);
 
         ScrollView scroll = new ScrollView(this);
+        // The id keeps the scroll position when the screen is created again.
+        scroll.setId(R.id.settings_scroll);
         scroll.setBackgroundColor(Color.BLACK);
         scroll.setFillViewport(true);
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -60,8 +58,8 @@ public final class SettingsActivity extends Activity {
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
-        LinearLayout layout = column();
-        layout.setPadding(dp(20), dp(22), dp(20), dp(24));
+        LinearLayout layout = ui.column();
+        layout.setPadding(ui.dp(20), ui.dp(22), ui.dp(20), ui.dp(24));
         layout.setBackgroundColor(Color.BLACK);
         scroll.addView(
                 layout,
@@ -70,46 +68,57 @@ public final class SettingsActivity extends Activity {
         setContentView(scroll);
         scroll.requestApplyInsets();
 
-        TextView title = text(getString(R.string.app_name), 27, PRIMARY);
+        TextView title = ui.text(getString(R.string.app_name), 27, Widgets.PRIMARY);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setAccessibilityHeading(true);
         layout.addView(title);
-        add(layout, text(getString(R.string.settings_subtitle), 14, SECONDARY), 6);
+        ui.add(layout, ui.text(getString(R.string.settings_subtitle), 14, Widgets.SECONDARY), 6);
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
-            add(layout, text(getString(R.string.unsupported_device), 14, ACCENT), 10);
+            ui.add(layout, ui.text(getString(R.string.unsupported_device), 14, Widgets.ACCENT), 10);
         } else {
-            status = addStatus(section(layout, getString(R.string.section_status), 24));
+            status = addStatus(ui.section(layout, getString(R.string.section_status), 24));
         }
 
         Options options = new Options(prefs.getAll());
-        LinearLayout artwork = section(layout, getString(R.string.section_artwork), 24);
+        LinearLayout artwork = ui.section(layout, getString(R.string.section_artwork), 24);
         toggle(artwork, getString(R.string.artwork_toggle), Options.ART, options.art);
-        add(artwork, text(getString(R.string.artwork_privacy_note), 13, SECONDARY), 2);
-        add(artwork, text(getString(R.string.preview), 13, SECONDARY), 6);
-        ArtworkPreview preview = new ArtworkPreview(this, options.blur, options.dim);
-        preview.setBackground(outline(12, false));
-        preview.setClipToOutline(true);
+        ui.add(
+                artwork,
+                ui.text(getString(R.string.artwork_privacy_note), 13, Widgets.SECONDARY),
+                2);
+        ui.add(artwork, ui.text(getString(R.string.preview), 13, Widgets.SECONDARY), 6);
+        artworkPreview = new ArtworkPreview(this, options.blur, options.dim);
+        artworkPreview.setBackground(ui.outline(12, false));
+        artworkPreview.setClipToOutline(true);
         LinearLayout.LayoutParams previewSize =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
-        previewSize.topMargin = dp(8);
-        artwork.addView(preview, previewSize);
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(120));
+        previewSize.topMargin = ui.dp(8);
+        artwork.addView(artworkPreview, previewSize);
         slider(
                 artwork,
                 getString(R.string.blur),
                 Options.BLUR,
                 options.blur,
-                R.string.value_percent,
-                preview::setBlur);
+                R.string.value_percent);
         slider(
                 artwork,
                 getString(R.string.dimming),
                 Options.DIM,
                 options.dim,
-                R.string.value_percent,
-                preview::setDim);
+                R.string.value_percent);
 
-        LinearLayout pulse = section(layout, getString(R.string.section_pulse), 18);
+        LinearLayout pulse = ui.section(layout, getString(R.string.section_pulse), 18);
         toggle(pulse, getString(R.string.pulse_toggle), Options.PULSE, options.pulse);
+        pulsePreview = new PulsePreview(this, options);
+        pulsePreview.setBackground(ui.outline(12, true));
+        pulsePreview.setClipToOutline(true);
+        LinearLayout.LayoutParams pulseSize =
+                new LinearLayout.LayoutParams(
+                        Math.round(PulsePreview.realWidth(this) * PulsePreview.SCALE),
+                        Math.round(PulsePreview.realHeight(this) * PulsePreview.SCALE));
+        pulseSize.topMargin = ui.dp(8);
+        pulseSize.gravity = Gravity.CENTER_HORIZONTAL;
+        pulse.addView(pulsePreview, pulseSize);
         choice(
                 pulse,
                 getString(R.string.pulse_style),
@@ -143,6 +152,63 @@ public final class SettingsActivity extends Activity {
                 PulseColorMode.ACCENT.id,
                 PulseColorMode.LAVA_LAMP.id,
                 PulseColorMode.CUSTOM.id);
+        ui.row(
+                pulse,
+                getString(R.string.custom_color),
+                ColorDialog.format(options.color),
+                view ->
+                        ColorDialog.show(
+                                this,
+                                ui,
+                                options.color,
+                                color -> {
+                                    // Picking a color also selects the mode that uses it.
+                                    prefs.edit()
+                                            .putInt(Options.COLOR.key(), color)
+                                            .putInt(
+                                                    Options.COLOR_MODE.key(),
+                                                    PulseColorMode.CUSTOM.id)
+                                            .apply();
+                                    notifySettingsChanged();
+                                    recreate();
+                                }));
+        slider(pulse, getString(R.string.bars), Options.BARS, options.bars, R.string.value_plain);
+        slider(
+                pulse,
+                getString(R.string.maximum_height),
+                Options.HEIGHT_DP,
+                options.heightDp,
+                R.string.value_dp);
+        slider(
+                pulse,
+                getString(R.string.bottom_offset),
+                Options.BOTTOM_DP,
+                options.bottomDp,
+                R.string.value_dp);
+        slider(
+                pulse,
+                getString(R.string.bar_spacing),
+                Options.GAP_PERCENT,
+                options.gapPercent,
+                R.string.value_percent);
+        slider(
+                pulse,
+                getString(R.string.corner_radius),
+                Options.RADIUS_DP,
+                options.radiusDp,
+                R.string.value_dp);
+        slider(
+                pulse,
+                getString(R.string.updates_per_second),
+                Options.FPS,
+                options.fps,
+                R.string.value_plain);
+        slider(
+                pulse,
+                getString(R.string.visual_gain),
+                Options.GAIN_PERCENT,
+                Math.round(options.gain * 100),
+                R.string.value_percent);
         choice(
                 pulse,
                 getString(R.string.bass_haptics),
@@ -153,71 +219,38 @@ public final class SettingsActivity extends Activity {
                     R.string.haptics_with_pulse,
                     R.string.haptics_while_playing
                 });
-        add(pulse, text(getString(R.string.bass_haptics_note), 13, SECONDARY), 2);
+        ui.add(pulse, ui.text(getString(R.string.bass_haptics_note), 13, Widgets.SECONDARY), 2);
         toggle(
                 pulse,
                 getString(R.string.prefer_player_session),
                 Options.PREFER_PLAYER_SESSION,
                 options.preferPlayerSession);
-        slider(
-                pulse,
-                getString(R.string.bars),
-                Options.BARS,
-                options.bars,
-                R.string.value_plain,
-                null);
-        slider(
-                pulse,
-                getString(R.string.maximum_height),
-                Options.HEIGHT_DP,
-                options.heightDp,
-                R.string.value_dp,
-                null);
-        slider(
-                pulse,
-                getString(R.string.bottom_offset),
-                Options.BOTTOM_DP,
-                options.bottomDp,
-                R.string.value_dp,
-                null);
-        slider(
-                pulse,
-                getString(R.string.bar_spacing),
-                Options.GAP_PERCENT,
-                options.gapPercent,
-                R.string.value_percent,
-                null);
-        slider(
-                pulse,
-                getString(R.string.corner_radius),
-                Options.RADIUS_DP,
-                options.radiusDp,
-                R.string.value_dp,
-                null);
-        slider(
-                pulse,
-                getString(R.string.updates_per_second),
-                Options.FPS,
-                options.fps,
-                R.string.value_plain,
-                null);
-        slider(
-                pulse,
-                getString(R.string.visual_gain),
-                Options.GAIN_PERCENT,
-                Math.round(options.gain * 100),
-                R.string.value_percent,
-                null);
-        addManualColor(pulse, options.color);
+        Button restore = ui.button(getString(R.string.restore_look));
+        ui.add(pulse, restore, 12);
+        restore.setOnClickListener(view -> askToRestore());
 
-        LinearLayout playback = section(layout, getString(R.string.section_playback), 18);
-        toggle(
-                playback,
-                getString(R.string.poweramp_only),
-                Options.POWERAMP_ONLY,
-                options.powerampOnly);
-        Button stop = button(getString(R.string.disable_effects));
-        add(playback, stop, 12);
+        LinearLayout playback = ui.section(layout, getString(R.string.section_playback), 18);
+        TextView[] shownFor = {null};
+        shownFor[0] =
+                ui.row(
+                        playback,
+                        getString(R.string.players),
+                        PlayerPicker.summary(this, options.players),
+                        view ->
+                                PlayerPicker.show(
+                                        this,
+                                        currentOptions().players,
+                                        players -> {
+                                            prefs.edit()
+                                                    .putString(
+                                                            Options.PLAYERS.key(), players.format())
+                                                    .apply();
+                                            shownFor[0].setText(
+                                                    PlayerPicker.summary(this, players));
+                                            notifySettingsChanged();
+                                        }));
+        Button stop = ui.button(getString(R.string.disable_effects));
+        ui.add(playback, stop, 12);
         stop.setOnClickListener(view -> {
             flushSliders();
             prefs.edit()
@@ -227,34 +260,25 @@ public final class SettingsActivity extends Activity {
             notifySettingsChanged();
             recreate();
         });
-        add(layout, text(getString(R.string.footer_hint), 13, SECONDARY), 18);
-        add(layout, text(getString(R.string.version_line, versionName()), 12, SECONDARY), 10);
+        ui.add(layout, ui.text(getString(R.string.footer_hint), 13, Widgets.SECONDARY), 18);
+        ui.add(
+                layout,
+                ui.text(getString(R.string.version_line, versionName()), 12, Widgets.SECONDARY),
+                10);
     }
 
     private StatusCard addStatus(LinearLayout card) {
-        TextView state = text("", 15, ACCENT);
-        TextView detail = text("", 13, SECONDARY);
-        add(card, state, 8);
-        add(card, detail, 4);
-        Button retry = button(getString(R.string.status_try_again));
-        add(card, retry, 12);
-        Button copy = button(getString(R.string.status_copy));
-        add(card, copy, 12);
+        TextView state = ui.text("", 15, Widgets.ACCENT);
+        TextView detail = ui.text("", 13, Widgets.SECONDARY);
+        ui.add(card, state, 8);
+        ui.add(card, detail, 4);
+        Button retry = ui.button(getString(R.string.status_try_again));
+        ui.add(card, retry, 12);
+        Button copy = ui.button(getString(R.string.status_copy));
+        ui.add(card, copy, 12);
         StatusCard result = new StatusCard(this, prefs, state, detail, retry);
         copy.setOnClickListener(view -> result.copyDiagnostic(versionName()));
         return result;
-    }
-
-    private LinearLayout section(LinearLayout parent, String heading, int top) {
-        LinearLayout card = column();
-        card.setBackground(outline(18, true));
-        card.setPadding(dp(16), dp(15), dp(16), dp(15));
-        TextView label = text(heading, 18, PRIMARY);
-        label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        label.setAccessibilityHeading(true);
-        card.addView(label);
-        add(parent, card, top);
-        return card;
     }
 
     /**
@@ -270,53 +294,48 @@ public final class SettingsActivity extends Activity {
             int[] labels,
             int... order) {
         int[] values = order.length > 0 ? order : IntStream.range(0, labels.length).toArray();
-        LinearLayout row = column();
-        row.setMinimumHeight(dp(56));
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setBackgroundResource(android.R.drawable.list_selector_background);
-        TextView label = text(title, 15, PRIMARY);
-        TextView current = text(getString(labels[value]), 14, ACCENT);
-        row.addView(label);
-        row.addView(current);
-        row.setContentDescription(title + ", " + current.getText());
-        add(parent, row, 10);
         int[] selected = {value};
-        row.setOnClickListener(view -> {
-            CharSequence[] items = new CharSequence[values.length];
-            int checked = 0;
-            for (int i = 0; i < values.length; i++) {
-                items[i] = getString(labels[values[i]]);
-                if (values[i] == selected[0]) checked = i;
-            }
-            new AlertDialog.Builder(this)
-                    .setTitle(title)
-                    .setSingleChoiceItems(
-                            items,
-                            checked,
-                            (dialog, which) -> {
-                                selected[0] = values[which];
-                                current.setText(items[which]);
-                                row.setContentDescription(title + ", " + items[which]);
-                                prefs.edit().putInt(setting.key(), values[which]).apply();
-                                notifySettingsChanged();
-                                dialog.dismiss();
-                            })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-        });
+        TextView[] current = {null};
+        current[0] =
+                ui.row(
+                        parent,
+                        title,
+                        getString(labels[value]),
+                        view -> {
+                            CharSequence[] items = new CharSequence[values.length];
+                            int checked = 0;
+                            for (int i = 0; i < values.length; i++) {
+                                items[i] = getString(labels[values[i]]);
+                                if (values[i] == selected[0]) checked = i;
+                            }
+                            new AlertDialog.Builder(this)
+                                    .setTitle(title)
+                                    .setSingleChoiceItems(
+                                            items,
+                                            checked,
+                                            (dialog, which) -> {
+                                                selected[0] = values[which];
+                                                current[0].setText(items[which]);
+                                                prefs.edit()
+                                                        .putInt(setting.key(), values[which])
+                                                        .apply();
+                                                notifySettingsChanged();
+                                                dialog.dismiss();
+                                            })
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show();
+                        });
     }
 
     private void toggle(LinearLayout parent, String title, Options.Flag setting, boolean value) {
         Switch toggle = new Switch(this);
         toggle.setText(title);
         toggle.setTextSize(15);
-        toggle.setTextColor(PRIMARY);
-        toggle.setMinHeight(dp(48));
-        toggle.setSwitchPadding(dp(14));
+        toggle.setTextColor(Widgets.PRIMARY);
+        toggle.setMinHeight(ui.dp(48));
+        toggle.setSwitchPadding(ui.dp(14));
         toggle.setChecked(value);
-        add(parent, toggle, 3);
+        ui.add(parent, toggle, 3);
         toggle.setOnCheckedChangeListener((view, checked) -> {
             prefs.edit().putBoolean(setting.key(), checked).apply();
             notifySettingsChanged();
@@ -325,21 +344,16 @@ public final class SettingsActivity extends Activity {
 
     /** {@code format} is a string resource with one {@code %d} for the value. */
     private void slider(
-            LinearLayout parent,
-            String title,
-            Options.Range setting,
-            int initial,
-            int format,
-            IntConsumer onPreviewChange) {
+            LinearLayout parent, String title, Options.Range setting, int initial, int format) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = text(title, 15, PRIMARY);
+        TextView label = ui.text(title, 15, Widgets.PRIMARY);
         row.addView(
                 label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView readout = text(getString(format, initial), 15, ACCENT);
+        TextView readout = ui.text(getString(format, initial), 15, Widgets.ACCENT);
         readout.setTypeface(Typeface.MONOSPACE);
         row.addView(readout);
-        add(parent, row, 14);
+        ui.add(parent, row, 14);
 
         SeekBar bar = new SeekBar(this);
         bar.setId(View.generateViewId());
@@ -348,19 +362,19 @@ public final class SettingsActivity extends Activity {
         bar.setMax(setting.max());
         bar.setKeyProgressIncrement(1);
         bar.setProgress(initial);
-        bar.setMinimumHeight(dp(48));
+        bar.setMinimumHeight(ui.dp(48));
         label.setLabelFor(bar.getId());
         readout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         parent.addView(
-                bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(48)));
         bar.setOnSeekBarChangeListener(
                 new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                         readout.setText(getString(format, progress));
-                        if (onPreviewChange != null) onPreviewChange.accept(progress);
                         if (!fromUser) return;
                         pendingSliders.put(setting.key(), progress);
+                        refreshPreviews();
                         main.removeCallbacks(saveSliders);
                         // This also saves changes made by keyboard or accessibility services.
                         main.postDelayed(saveSliders, 180);
@@ -374,29 +388,6 @@ public final class SettingsActivity extends Activity {
                         flushSliders();
                     }
                 });
-    }
-
-    private void addManualColor(LinearLayout parent, int currentColor) {
-        TextView colorLabel = text(getString(R.string.custom_color), 15, PRIMARY);
-        add(parent, colorLabel, 12);
-        EditText color = new EditText(this);
-        color.setId(View.generateViewId());
-        color.setSingleLine(true);
-        color.setTextColor(PRIMARY);
-        color.setText(String.format(Locale.ROOT, "#%06X", currentColor & 0xffffff));
-        colorLabel.setLabelFor(color.getId());
-        parent.addView(color);
-        Button apply = button(getString(R.string.save_color));
-        add(parent, apply, 6);
-        apply.setOnClickListener(view -> {
-            try {
-                int selectedColor = Color.parseColor(color.getText().toString());
-                prefs.edit().putInt(Options.COLOR.key(), selectedColor | 0xff000000).apply();
-                notifySettingsChanged();
-            } catch (IllegalArgumentException e) {
-                color.setError(getString(R.string.color_error));
-            }
-        });
     }
 
     private void flushSliders() {
@@ -415,11 +406,13 @@ public final class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (status != null) status.start();
+        pulsePreview.start();
     }
 
     @Override
     protected void onPause() {
         if (status != null) status.stop();
+        pulsePreview.stop();
         flushSliders();
         super.onPause();
     }
@@ -434,49 +427,39 @@ public final class SettingsActivity extends Activity {
 
     private void notifySettingsChanged() {
         getContentResolver().notifyChange(ConfigProvider.URI, null);
+        refreshPreviews();
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    /** The saved settings plus the slider being moved. */
+    private Options currentOptions() {
+        Map<String, Object> values = new HashMap<>(prefs.getAll());
+        values.putAll(pendingSliders);
+        return new Options(values);
     }
 
-    private LinearLayout column() {
-        LinearLayout view = new LinearLayout(this);
-        view.setOrientation(LinearLayout.VERTICAL);
-        return view;
+    private void refreshPreviews() {
+        Options options = currentOptions();
+        artworkPreview.setBlur(options.blur);
+        artworkPreview.setDim(options.dim);
+        pulsePreview.configure(options);
     }
 
-    private TextView text(String value, int size, int color) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextSize(size);
-        view.setTextColor(color);
-        return view;
-    }
-
-    private Button button(String label) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setAllCaps(false);
-        button.setTextColor(ACCENT);
-        button.setMinHeight(dp(48));
-        button.setBackground(outline(12, true));
-        return button;
-    }
-
-    private GradientDrawable outline(int radius, boolean border) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(Color.BLACK);
-        shape.setCornerRadius(dp(radius));
-        if (border) shape.setStroke(dp(1), BORDER);
-        return shape;
-    }
-
-    private void add(LinearLayout parent, View child, int top) {
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(top);
-        parent.addView(child, params);
+    private void askToRestore() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.restore_look)
+                .setMessage(R.string.restore_look_question)
+                .setPositiveButton(
+                        R.string.restore,
+                        (dialog, which) -> {
+                            main.removeCallbacks(saveSliders);
+                            pendingSliders.clear();
+                            SharedPreferences.Editor editor = prefs.edit();
+                            for (String key : Options.LOOK) editor.remove(key);
+                            editor.apply();
+                            notifySettingsChanged();
+                            recreate();
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }

@@ -42,10 +42,11 @@ public final class DiagnosticTest {
     public void saysWhenTheModuleDidNotAnswerOrIsOutdated() {
         assertTrue(report(null, false, Map.of()).contains("Status: no answer from SystemUI"));
         ModuleStatus old = new ModuleStatus(ModuleStatus.State.ACTIVE, "", "", "", "/old.apk");
-        String text = report(old, true, Map.of("powerampOnly", true));
+        String text = report(old, true, Map.of("players", "a.b,c.d"));
         assertTrue(text, text.contains("Status: ACTIVE (previous version)"));
-        assertTrue(text, text.contains("Players: Poweramp only"));
+        assertTrue(text, text.contains("Players: 2 chosen"));
         assertFalse("empty lines are left out", text.contains("Problem:"));
+        assertFalse("no app names", text.contains("a.b"));
         assertFalse("no install paths", text.contains(".apk"));
     }
 }

@@ -2,6 +2,7 @@
 package io.github.juanmacasado.musicvisualizer.core;
 
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Immutable, bounded snapshot of the user's settings; invalid values keep conservative defaults.
@@ -26,6 +27,13 @@ public final class Options {
         }
     }
 
+    /** A text setting; anything but a string takes the default. */
+    public record Text(String key, String defaultValue) {
+        String read(Map<String, ?> values) {
+            return values.get(key) instanceof String value ? value : defaultValue;
+        }
+    }
+
     public static final int DEFAULT_COLOR = 0xff80cbc4;
 
     public static final Flag ART = new Flag("art", false);
@@ -34,7 +42,12 @@ public final class Options {
     /** Before 0.4: true meant the album color. Read only when {@link #COLOR_MODE} is unset. */
     public static final Flag LEGACY_ALBUM_COLORS = new Flag("albumColors", true);
 
-    public static final Flag POWERAMP_ONLY = new Flag("powerampOnly", false);
+    /** Until 0.4.0-beta.1. Read only when {@link #PLAYERS} is unset. */
+    public static final Flag LEGACY_POWERAMP_ONLY = new Flag("powerampOnly", false);
+
+    /** Package names separated by commas; empty means every player. */
+    public static final Text PLAYERS = new Text("players", "");
+
     public static final Flag PREFER_PLAYER_SESSION = new Flag("preferPlayerSession", false);
     public static final Range BLUR = new Range("blur", 100, 0, 200);
     public static final Range DIM = new Range("dim", 45, 0, 100);
@@ -56,6 +69,23 @@ public final class Options {
     public static final Range COLOR =
             new Range("color", DEFAULT_COLOR, Integer.MIN_VALUE, Integer.MAX_VALUE);
 
+    /** The keys "Restore recommended look" removes: everything about how the effects look. */
+    public static final Set<String> LOOK =
+            Set.of(
+                    BLUR.key(),
+                    DIM.key(),
+                    BARS.key(),
+                    HEIGHT_DP.key(),
+                    BOTTOM_DP.key(),
+                    GAP_PERCENT.key(),
+                    RADIUS_DP.key(),
+                    FPS.key(),
+                    GAIN_PERCENT.key(),
+                    STYLE.key(),
+                    COLOR_MODE.key(),
+                    COLOR.key(),
+                    LEGACY_ALBUM_COLORS.key());
+
     /**
      * Both effects off. Used until SystemUI has read the settings and whenever they cannot be read,
      * so an unreadable configuration never turns the effects on.
@@ -63,7 +93,8 @@ public final class Options {
     public static final Options DISABLED =
             new Options(Map.of(ART.key(), false, PULSE.key(), false));
 
-    public final boolean art, pulse, powerampOnly, preferPlayerSession;
+    public final boolean art, pulse, preferPlayerSession;
+    public final Players players;
     public final PulseStyleId style;
     public final PulseColorMode colorMode;
     public final HapticsMode haptics;
@@ -73,7 +104,11 @@ public final class Options {
     public Options(Map<String, ?> values) {
         art = ART.read(values);
         pulse = PULSE.read(values);
-        powerampOnly = POWERAMP_ONLY.read(values);
+        players =
+                Players.parse(
+                        !values.containsKey(PLAYERS.key()) && LEGACY_POWERAMP_ONLY.read(values)
+                                ? "com.maxmpz.audioplayer"
+                                : PLAYERS.read(values));
         preferPlayerSession = PREFER_PLAYER_SESSION.read(values);
         blur = BLUR.read(values);
         dim = DIM.read(values);

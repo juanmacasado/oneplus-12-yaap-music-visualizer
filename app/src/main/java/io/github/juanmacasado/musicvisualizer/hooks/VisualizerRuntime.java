@@ -42,7 +42,6 @@ import java.util.function.Consumer;
 
 /** Owned resources belong to one attached WindowRootView. All view mutations run on main. */
 public final class VisualizerRuntime {
-    private static final String POWERAMP_PACKAGE = "com.maxmpz.audioplayer";
     private static final String USER_SWITCHED = "android.intent.action.USER_SWITCHED";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable render = this::render;
@@ -401,8 +400,7 @@ public final class VisualizerRuntime {
                 mediaBound = true;
                 media.bind(selectedController, selectedMetadata);
             }
-            boolean allowedPlayer =
-                    playing && (!options.powerampOnly || POWERAMP_PACKAGE.equals(player));
+            boolean allowedPlayer = playing && options.players.allows(player);
             if (!allowedPlayer) {
                 reportRender(
                         selectedController == null

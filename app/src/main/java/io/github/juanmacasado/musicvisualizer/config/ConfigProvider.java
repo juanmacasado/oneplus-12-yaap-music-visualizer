@@ -79,6 +79,7 @@ public final class ConfigProvider extends ContentProvider {
             Object v = e.getValue();
             if (v instanceof Boolean) result.putBoolean(e.getKey(), (Boolean) v);
             if (v instanceof Integer) result.putInt(e.getKey(), (Integer) v);
+            if (v instanceof String) result.putString(e.getKey(), (String) v);
         }
         return result;
     }
