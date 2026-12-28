@@ -20,6 +20,17 @@ public final class PulseColors {
         };
     }
 
+    /** Blends two opaque colors; {@code t} from 0 (all {@code from}) to 1 (all {@code to}). */
+    public static int mix(int from, int to, float t) {
+        float k = Math.max(0, Math.min(1, t));
+        int color = 0xff000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = (from >> shift) & 0xff, b = (to >> shift) & 0xff;
+            color |= Math.round(a + (b - a) * k) << shift;
+        }
+        return color;
+    }
+
     /** A fully saturated, opaque color whose hue turns once every {@link #LAVA_LAMP_PERIOD_MS}. */
     public static int lavaLamp(long uptimeMs) {
         long phase = Math.floorMod(uptimeMs, LAVA_LAMP_PERIOD_MS);

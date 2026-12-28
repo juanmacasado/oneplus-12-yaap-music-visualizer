@@ -19,6 +19,7 @@ import io.github.juanmacasado.musicvisualizer.ui.pulse.PulseRenderers;
  * animating, at most at the frame rate from the settings.
  */
 public final class PulseView extends View {
+    private static final long COLOR_FADE_MS = ArtworkView.FADE_MS;
     private final LevelSmoother smoother = new LevelSmoother();
     private final PulseFrame frame = new PulseFrame();
     private Options options;
@@ -26,8 +27,8 @@ public final class PulseView extends View {
     private PulseRenderer renderer;
     private PulseLayout layout;
     private int layoutWidth = -1, layoutHeight = -1;
-    private int tint = Options.DEFAULT_COLOR, accent;
-    private long lastDraw;
+    private int tint = Options.DEFAULT_COLOR, tintBefore = tint, accent;
+    private long lastDraw, tintChanged;
 
     public PulseView(Context context) {
         super(context);
@@ -39,18 +40,31 @@ public final class PulseView extends View {
     /**
      * @param color the album or custom color, which the caller picks because album colors depend on
      *     lock screen privacy
+     * @param smooth whether to fade to the color, for example between two songs
      */
-    public void configure(Options value, int color) {
+    public void configure(Options value, int color, boolean smooth) {
         if (options == null || options.bars != value.bars) smoother.resize(value.bars);
         if (value.style != style) {
             style = value.style;
             renderer = PulseRenderers.create(style);
         }
         options = value;
+        long now = SystemClock.uptimeMillis();
+        if (!smooth) tintBefore = color;
+        else if (color != tint) {
+            tintBefore = tint(now);
+            tintChanged = now;
+        }
         tint = color;
         accent = getContext().getColor(android.R.color.system_accent1_100);
         layout = null;
         invalidate();
+    }
+
+    private int tint(long now) {
+        return tintBefore == tint
+                ? tint
+                : PulseColors.mix(tintBefore, tint, (now - tintChanged) / (float) COLOR_FADE_MS);
     }
 
     public void data(float[] bands) {
@@ -84,7 +98,7 @@ public final class PulseView extends View {
         boolean moving = smoother.step(now, dt);
         frame.levels = smoother.levels();
         frame.layout = layout;
-        frame.color = PulseColors.resolve(options.colorMode, tint, accent, now);
+        frame.color = PulseColors.resolve(options.colorMode, tint(now), accent, now);
         frame.dt = dt;
         frame.uptimeMs = now;
         boolean animating = renderer.draw(canvas, frame);

@@ -100,12 +100,13 @@ public final class VisualizerRuntime {
                         (art, colors) ->
                                 guarded(() -> {
                                     if (closed) return;
+                                    boolean first = albumColors == AlbumColors.NONE;
                                     bitmap = art;
                                     albumColors = colors;
                                     artworkPending = false;
                                     if (overlay != null) {
                                         overlay.art.setBitmap(showArtwork() ? art : null);
-                                        overlay.pulse.configure(options, pulseTint());
+                                        overlay.pulse.configure(options, pulseTint(), !first);
                                     }
                                     queueRender();
                                 }));
@@ -114,12 +115,15 @@ public final class VisualizerRuntime {
                         main,
                         (data, active, pkg) -> {
                             if (closed) return;
-                            if (!MediaIdentity.sameTrack(data, metadata) || !pkg.equals(player))
-                                clearArtwork();
+                            if (!MediaIdentity.sameTrack(data, metadata) || !pkg.equals(player)) {
+                                // The old artwork stays until the new one is ready to fade in.
+                                if (data == null) forgetArtwork();
+                                else requestedArt = null;
+                            }
                             metadata = data;
                             playing = active;
                             player = pkg;
-                            if (!active) hideNow();
+                            if (!active && overlay != null) overlay.leave();
                             queueRender();
                         });
         layoutListener =
@@ -210,7 +214,7 @@ public final class VisualizerRuntime {
                                     }
                                     if (overlay != null) {
                                         overlay.art.configure(value);
-                                        overlay.pulse.configure(value, pulseTint());
+                                        overlay.pulse.configure(value, pulseTint(), false);
                                     }
                                     surfaceChanged();
                                 }));
@@ -262,7 +266,6 @@ public final class VisualizerRuntime {
         MediaMetadata metadata = (MediaMetadata) Reflect.get(mediaManager, MEDIA_METADATA);
         if (selectedController == current && MediaIdentity.sameTrack(selectedMetadata, metadata))
             return;
-        hideNow();
         selectedController = current;
         selectedMetadata = metadata;
         mediaDirty = true;
@@ -304,7 +307,7 @@ public final class VisualizerRuntime {
     }
 
     public void hideNow() {
-        if (overlay != null) overlay.setVisibility(View.INVISIBLE);
+        if (overlay != null) overlay.hideNow();
     }
 
     // A null reason denotes success. Render logs the first blocker without recording media data.
@@ -366,7 +369,7 @@ public final class VisualizerRuntime {
                 || parent.indexOfChild(front) < index) return false;
         overlay = new SafeOverlay(context);
         overlay.art.configure(options);
-        overlay.pulse.configure(options, pulseTint());
+        overlay.pulse.configure(options, pulseTint(), false);
         parent.addView(overlay, index, new FrameLayout.LayoutParams(-1, -1));
         return true;
     }
@@ -405,7 +408,7 @@ public final class VisualizerRuntime {
                         selectedController == null
                                 ? "SystemUI has no selected media session"
                                 : "media is not local/playing or filtered");
-                suspend();
+                rest();
                 return;
             }
             if (root.getDisplay() == null
@@ -468,9 +471,11 @@ public final class VisualizerRuntime {
                 }
             }
             if (!needArtwork) clearArtwork();
-            overlay.art.setBitmap(showArt ? bitmap : null);
+            if (!showArt || bitmap != null || !artworkPending)
+                overlay.art.setBitmap(showArt ? bitmap : null);
             overlay.pulse.setVisibility(showPulse ? View.VISIBLE : View.GONE);
-            overlay.setVisibility(showArt || showPulse ? View.VISIBLE : View.GONE);
+            if (showArt || showPulse) overlay.show();
+            else overlay.hideNow();
             if (showArt)
                 reportRender(
                         bitmap != null
@@ -496,11 +501,22 @@ public final class VisualizerRuntime {
     // cycles.
     private void suspend() {
         hideNow();
+        idle();
+        if (requestedArt != null || bitmap != null) clearArtwork();
+    }
+
+    /** The music stopped or the player is filtered: nothing unsafe, so the layer fades out. */
+    private void rest() {
+        if (overlay != null) overlay.leave();
+        idle();
+        forgetArtwork();
+    }
+
+    private void idle() {
         boolean haptics = wantsBackgroundHaptics();
         reportBackgroundHaptics(haptics);
         if (haptics) capture().start(options, player);
         else if (capture != null) capture.stop();
-        if (requestedArt != null || bitmap != null) clearArtwork();
     }
 
     private PulseCapture capture() {
@@ -556,16 +572,21 @@ public final class VisualizerRuntime {
     }
 
     private void clearArtwork() {
+        forgetArtwork();
+        if (overlay != null) {
+            overlay.art.clear();
+            overlay.pulse.configure(options, pulseTint(), false);
+        }
+    }
+
+    /** Drops the artwork without touching what is on screen, which may be fading out. */
+    private void forgetArtwork() {
         if (requestedArt != null || bitmap != null) artwork.clear();
         requestedArt = null;
         requestedNotificationArt = null;
         bitmap = null;
         albumColors = AlbumColors.NONE;
         artworkPending = false;
-        if (overlay != null) {
-            overlay.art.clear();
-            overlay.pulse.configure(options, pulseTint());
-        }
     }
 
     public void close() {
