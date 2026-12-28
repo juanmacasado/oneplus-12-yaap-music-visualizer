@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.4.0-beta.2 – 2026-12-28
+
 ### Added
 
 - **Smooth transitions.** Artwork and Pulse fade in when they appear and out when the music stops. Between two songs, the new artwork fades in over the previous one and the bars blend to the new color. PIN, fingerprint, unlocking and quick settings still hide everything at once.
