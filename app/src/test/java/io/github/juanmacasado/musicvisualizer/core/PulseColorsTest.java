@@ -49,4 +49,13 @@ public final class PulseColorsTest {
         }
         assertEquals(PulseStyleId.SOLID, PulseStyleId.of(99));
     }
+
+    @Test
+    public void mixBlendsAndClamps() {
+        assertEquals(0xff102030, PulseColors.mix(0xff102030, 0xffffffff, 0));
+        assertEquals(0xffffffff, PulseColors.mix(0xff102030, 0xffffffff, 1));
+        assertEquals(0xff808080, PulseColors.mix(0xff000000, 0xffffffff, .5f));
+        assertEquals("over", 0xff0000ff, PulseColors.mix(0xffff0000, 0xff0000ff, 9));
+        assertEquals("under", 0xffff0000, PulseColors.mix(0xffff0000, 0xff0000ff, -1));
+    }
 }
