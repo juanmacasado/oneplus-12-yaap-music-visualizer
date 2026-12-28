@@ -32,7 +32,7 @@ public final class OptionsTest {
         assertEquals(15, defaults.fps);
         assertEquals(1f, defaults.gain, 0f);
         assertEquals(0xff80cbc4, defaults.color);
-        assertFalse(defaults.powerampOnly);
+        assertTrue(defaults.players.all());
     }
 
     @Test
@@ -91,9 +91,11 @@ public final class OptionsTest {
                 assertTrue("duplicate key " + range.key(), keys.add(range.key()));
             } else if (value instanceof Options.Flag flag) {
                 assertTrue("duplicate key " + flag.key(), keys.add(flag.key()));
+            } else if (value instanceof Options.Text text) {
+                assertTrue("duplicate key " + text.key(), keys.add(text.key()));
             }
         }
-        assertEquals(18, keys.size());
+        assertEquals(19, keys.size());
     }
 
     @Test
@@ -124,5 +126,27 @@ public final class OptionsTest {
         assertEquals(HapticsMode.OFF, new Options(Map.of()).haptics);
         assertEquals(HapticsMode.WHILE_PLAYING, new Options(Map.of("bassHaptics", 2)).haptics);
         assertEquals(HapticsMode.WHILE_PLAYING, new Options(Map.of("bassHaptics", 9)).haptics);
+    }
+
+    @Test
+    public void powerampOnlyBecomesAChosenPlayer() {
+        String poweramp = "com.maxmpz.audioplayer";
+        Options old = new Options(Map.of("powerampOnly", true));
+        assertTrue(old.players.allows(poweramp));
+        assertFalse(old.players.allows("de.danoeh.antennapod"));
+        assertTrue(new Options(Map.of("powerampOnly", false)).players.all());
+        assertTrue(
+                "choosing all players later wins",
+                new Options(Map.of("powerampOnly", true, "players", "")).players.all());
+    }
+
+    @Test
+    public void restoringTheLookKeepsSwitchesAndPlayers() {
+        assertFalse(Options.LOOK.contains(Options.ART.key()));
+        assertFalse(Options.LOOK.contains(Options.PULSE.key()));
+        assertFalse(Options.LOOK.contains(Options.PLAYERS.key()));
+        assertFalse(Options.LOOK.contains(Options.LEGACY_POWERAMP_ONLY.key()));
+        assertFalse(Options.LOOK.contains(Options.HAPTICS.key()));
+        assertTrue(Options.LOOK.contains(Options.COLOR_MODE.key()));
     }
 }

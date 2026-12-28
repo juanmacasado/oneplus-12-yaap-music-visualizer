@@ -64,14 +64,22 @@
     <string name="corner_radius">Corner radius</string>
     <string name="updates_per_second">Updates per second</string>
     <string name="visual_gain">Visual gain</string>
-    <string name="custom_color">Custom color (#RRGGBB)</string>
-    <string name="save_color">Save color</string>
+    <string name="custom_color">Custom color</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="color_code">Color code</string>
+    <string name="save_color">Use color</string>
     <string name="color_error">Use #RRGGBB</string>
+    <string name="restore_look">Restore recommended look</string>
+    <string name="restore_look_question">Artwork and Pulse go back to the recommended look. The effects stay on or off, and your players are kept.</string>
+    <string name="restore">Restore</string>
 
     <string name="section_playback">Playback</string>
-    <string name="poweramp_only">Show only for Poweramp</string>
+    <string name="players">Show for</string>
+    <string name="players_all">All players</string>
     <string name="disable_effects">Disable both effects</string>
-    <string name="footer_hint">Effects appear when music is playing and the lock screen is awake. Enable the module for SystemUI in Vector.</string>
+    <string name="footer_hint">Effects appear when music is playing and the lock screen is awake.</string>
     <string name="version_line">%1$s · OnePlus 12</string>
     <string name="unknown_version">Unknown version</string>
 

@@ -54,7 +54,7 @@ public final class Diagnostic {
                         o.haptics);
         line(text, "Pulse", pulse);
         if (o.preferPlayerSession) line(text, "Audio session", "player");
-        if (o.powerampOnly) line(text, "Players", "Poweramp only");
+        if (!o.players.all()) line(text, "Players", o.players.packages().size() + " chosen");
         return text.toString();
     }
 

@@ -11,10 +11,29 @@ import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.view.View;
 import android.widget.FrameLayout;
+import java.util.Map;
 
 /** A built-in sample lets users adjust blur and dim without exposing the active album artwork. */
 @SuppressLint("ViewConstructor") // Created in code only, never inflated from XML.
 final class ArtworkPreview extends FrameLayout {
+    /** The sample's colors and their rough share, to show how each color mode treats them. */
+    static final Map<Integer, Integer> COLORS =
+            Map.of(
+                    0xff123244,
+                    25,
+                    0xff33736d,
+                    25,
+                    0xff171c37,
+                    15,
+                    0xffecbe8a,
+                    10,
+                    0xff78cfb6,
+                    15,
+                    0xff263f56,
+                    8,
+                    0xffb1e1c9,
+                    2);
+
     private final ColorSample sample;
     private final View dimLayer;
     private int blur;
@@ -34,6 +53,10 @@ final class ArtworkPreview extends FrameLayout {
     void setBlur(int value) {
         blur = value;
         applyBlur();
+    }
+
+    void setSampleVisible(boolean visible) {
+        sample.setVisibility(visible ? VISIBLE : INVISIBLE);
     }
 
     void setDim(int value) {
