@@ -9,19 +9,24 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
+import io.github.juanmacasado.musicvisualizer.core.ModuleStatus.State;
+import io.github.juanmacasado.musicvisualizer.core.StartupGuard;
 import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
+import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Legacy API is intentional: compatible with the installed Vector 2.2 legacy bridge. */
-public final class EntryPoint implements IXposedHookLoadPackage {
+public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     // Vector constructs this entry point during Zygote specialization, before a main Looper exists.
     private Handler main;
     private final List<XC_MethodHook.Unhook> hooks = new ArrayList<>();
@@ -31,6 +36,13 @@ public final class EntryPoint implements IXposedHookLoadPackage {
     private boolean finger, installed;
     private volatile boolean disabled;
     private String[] windowGuards;
+    private String modulePath = "";
+    private StatusReporter status;
+
+    @Override
+    public void initZygote(StartupParam param) {
+        if (param != null && param.modulePath != null) modulePath = param.modulePath;
+    }
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam p) {
@@ -40,6 +52,14 @@ public final class EntryPoint implements IXposedHookLoadPackage {
         installed = true;
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
             ModuleLog.i("Unsupported ROM or device; no hooks installed");
+            return;
+        }
+        StartupGuard guard = startupGuard(p);
+        boolean mayRun = guard.begin();
+        status = new StatusReporter(modulePath, guard);
+        status.start(mayRun ? State.WAITING : State.PAUSED);
+        if (!mayRun) {
+            ModuleLog.w("SystemUI restarted repeatedly; paused, no hooks installed");
             return;
         }
         try {
@@ -166,9 +186,20 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                             false);
             ModuleLog.i("Hooks registered; features default OFF; runtime unvalidated");
         } catch (Throwable e) {
+            if (e instanceof ReflectiveOperationException) status.stopped(State.INCOMPATIBLE, e);
             disable(e);
             unhookAll();
         }
+    }
+
+    /**
+     * The count lives in SystemUI's device-protected storage, readable before the first unlock. The
+     * module's path changes with every install and the build time with every OTA.
+     */
+    private StartupGuard startupGuard(XC_LoadPackage.LoadPackageParam p) {
+        String data = p.appInfo == null ? null : p.appInfo.deviceProtectedDataDir;
+        File file = data == null ? null : new File(data, "files/yaap-music-visualizer.startup");
+        return new StartupGuard(file, modulePath + " " + Build.TIME);
     }
 
     private void queueAttach(ViewGroup root) {
@@ -191,11 +222,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                 || root.getDisplay() == null
                 || root.getDisplay().getDisplayId() != android.view.Display.DEFAULT_DISPLAY) return;
         if (runtime != null && !runtime.isClosed()) return;
-        VisualizerRuntime next =
-                new VisualizerRuntime(
-                        root,
-                        windowGuards,
-                        () -> disable(new IllegalStateException("Runtime guard failed")));
+        VisualizerRuntime next = new VisualizerRuntime(root, windowGuards, this::disable, status);
         runtime = next;
         ModuleLog.i("SystemUI root attached; waiting for configuration");
         root.addOnAttachStateChangeListener(
@@ -237,6 +264,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
         if (disabled) return;
         disabled = true;
         ModuleLog.e("Disabled for this SystemUI process", e);
+        status.stopped(State.STOPPED, e);
         VisualizerRuntime failed = runtime;
         runtime = null;
         if (failed != null)

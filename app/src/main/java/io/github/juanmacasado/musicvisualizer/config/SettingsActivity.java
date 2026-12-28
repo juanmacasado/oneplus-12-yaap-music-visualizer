@@ -43,6 +43,7 @@ public final class SettingsActivity extends Activity {
     private final Map<String, Integer> pendingSliders = new HashMap<>();
     private final Runnable saveSliders = this::flushSliders;
     private SharedPreferences prefs;
+    private StatusCard status;
 
     @Override
     public void onCreate(Bundle state) {
@@ -76,6 +77,8 @@ public final class SettingsActivity extends Activity {
         add(layout, text(getString(R.string.settings_subtitle), 14, SECONDARY), 6);
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
             add(layout, text(getString(R.string.unsupported_device), 14, ACCENT), 10);
+        } else {
+            status = addStatus(section(layout, getString(R.string.section_status), 24));
         }
 
         Options options = new Options(prefs.getAll());
@@ -226,6 +229,20 @@ public final class SettingsActivity extends Activity {
         });
         add(layout, text(getString(R.string.footer_hint), 13, SECONDARY), 18);
         add(layout, text(getString(R.string.version_line, versionName()), 12, SECONDARY), 10);
+    }
+
+    private StatusCard addStatus(LinearLayout card) {
+        TextView state = text("", 15, ACCENT);
+        TextView detail = text("", 13, SECONDARY);
+        add(card, state, 8);
+        add(card, detail, 4);
+        Button retry = button(getString(R.string.status_try_again));
+        add(card, retry, 12);
+        Button copy = button(getString(R.string.status_copy));
+        add(card, copy, 12);
+        StatusCard result = new StatusCard(this, prefs, state, detail, retry);
+        copy.setOnClickListener(view -> result.copyDiagnostic(versionName()));
+        return result;
     }
 
     private LinearLayout section(LinearLayout parent, String heading, int top) {
@@ -395,7 +412,14 @@ public final class SettingsActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (status != null) status.start();
+    }
+
+    @Override
     protected void onPause() {
+        if (status != null) status.stop();
         flushSliders();
         super.onPause();
     }

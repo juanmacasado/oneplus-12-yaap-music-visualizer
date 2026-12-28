@@ -12,7 +12,7 @@ Full-screen album artwork and a real FFT audio visualizer on the lock screen of 
 
 - **Album artwork** fills the lock screen while music plays, with adjustable blur and dimming previewed live in the settings.
 - **Pulse** draws the spectrum of the audio Android is playing in nine styles (solid bars, fading blocks, neon glow, analog meter, minimal wave, sparkles, Matrix, particles and waveform), colored from the album artwork (the color of Android's media player or the most vivid one), the system accent, a cycling lava lamp or a custom color. Bass beats can also tick the vibration motor, following Android's media vibration setting. It reads the output FFT through Android's `Visualizer` and never records the microphone.
-- **Safe by default.** Both effects start off and stay off whenever the settings cannot be read. Once enabled, they use a recommended setup (full blur, 280 dp of solid bars at the bottom edge, 15 updates per second, album colors). They only render on the awake lock screen during local playback, hide for PIN entry, fingerprint, quick settings, AOD and unlocking, and keep the fingerprint sensor area clear. If a SystemUI update changes anything the module relies on, it installs no hooks at all.
+- **Safe by default.** Both effects start off and stay off whenever the settings cannot be read. Once enabled, they use a recommended setup (full blur, 280 dp of solid bars at the bottom edge, 15 updates per second, album colors). They only render on the awake lock screen during local playback, hide for PIN entry, fingerprint, quick settings, AOD and unlocking, and keep the fingerprint sensor area clear. If a SystemUI update changes anything the module relies on, it installs no hooks at all. If SystemUI keeps restarting, the module pauses itself.
 - **Private.** The app requests no permissions and makes no network connections. Settings stay on the device, excluded from backups. The effects follow Android's lock screen privacy settings: if the lock screen hides notifications or media, both effects stay off.
 
 ## Requirements
@@ -40,8 +40,9 @@ Other ROMs and devices are not supported. The module recognizes YAAP `waffle` bu
 
 - **Artwork does not appear:** artwork depends on what the music app publishes to Android. Check that the lock screen shows notifications and media at all.
 - **Pulse shows no bars:** some audio routes (offload, USB DACs, some Bluetooth codecs) do not expose an FFT. Silence produces no bars on purpose.
+- **Nothing appears at all:** open the app and check **Module status** at the top. It says whether the module is loaded and, if it stopped, why.
 - **Something misbehaves:** open the app and tap **Disable both effects**, or disable the module in your Xposed manager. [Recovery](docs/RECOVERY.md) also covers doing it over ADB.
-- **Reporting a bug:** include the short output of `adb logcat -s YAAPMusicVisualizer` in a [bug report](https://github.com/juanmacasado/oneplus-12-yaap-music-visualizer/issues/new/choose). The log never contains song titles.
+- **Reporting a bug:** tap **Copy diagnostic** in the app and paste it into a [bug report](https://github.com/juanmacasado/oneplus-12-yaap-music-visualizer/issues/new/choose). If you can, add the short output of `adb logcat -s YAAPMusicVisualizer`. Neither contains song titles.
 
 ## Development
 
