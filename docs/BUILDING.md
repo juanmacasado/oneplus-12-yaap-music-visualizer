@@ -52,7 +52,7 @@ Releases are signed locally. The release key and its password stay outside Git a
 3. Sign it and attach it to a draft release, marked as a prerelease unless the tag is stable. Then start **Publish signed APK** on `main` with the tag and the signed APK's SHA-256.
 
 ```bash
-tag=v0.4.0-beta.2
+tag=v0.4.0-beta.3
 commit=$(git rev-parse "$tag^{commit}")
 gh run download -n "YAAP-Music-Visualizer-unsigned-$commit" -D build/ci-release
 apk="build/YAAP-Music-Visualizer-${tag#v}.apk"
