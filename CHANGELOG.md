@@ -4,6 +4,10 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+### Fixed
+
+- The clear area around the fingerprint sensor now has the size of its icon, without an empty ring around it.
+
 ## 0.4.0-beta.2 – 2026-12-28
 
 ### Added
