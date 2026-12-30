@@ -5,18 +5,23 @@
 | [YAAP Android 15](https://github.com/yaap/frameworks_base/tree/9ab65f600375e61dc1426aee60b63480cd6461cd) | Source-based `NotificationMediaManager` alias, full UDFPS method signatures and older window-state fixture | Device APK verification and runtime behavior |
 | [YAAP Android 16](https://github.com/yaap/frameworks_base/tree/5e14009d3ff7f8b8d4b80d317cddc246b63f3028) | Source-based window-state fixture and full UDFPS signatures | Device APK verification and runtime behavior |
 | [YAAP Android 17](https://github.com/yaap/frameworks_base/tree/ce9ef34bf4908e6b57eefc914ce6f488a0c9b84d) | One OnePlus 12 build verified during development for lock screen artwork and pause/resume, with PIN and fingerprint checked in passive mode. Public alpha checked against that SystemUI APK. | Other OTA builds, PIN and fingerprint with artwork active, the public alpha at runtime, and per-route FFT behavior |
-| Infinity-X 4.3 (Android 17) | All 48 members of the contract found in the SystemUI APK of the OnePlus 7 build of 2026-12-22. Artwork, Pulse on the speaker with OpenTubeX, PIN, fingerprint and face unlock checked on that phone on 2026-12-30. | Other phones, routes and transitions |
+| Infinity-X 4.3, based on LineageOS (Android 17) | All 48 members of the contract found in the SystemUI APK of the OnePlus 7 build of 2026-12-22. Artwork, Pulse on the speaker with OpenTubeX, PIN, fingerprint and face unlock checked on that phone on 2026-12-30. | Other phones, routes and transitions |
 | LineageOS [22.2](https://github.com/LineageOS/android_frameworks_base/tree/lineage-22.2), [23.2](https://github.com/LineageOS/android_frameworks_base/tree/lineage-23.2) and [24.0](https://github.com/LineageOS/android_frameworks_base/tree/lineage-24.0) (Android 15, 16 and 17) | Every member that the contract requires on each version, and the layer order, found in the source on 2026-12-30. The device trees of the listed phones declare a sensor under the screen. | Device APK verification and runtime behavior on every phone |
 
 The evidence above was collected with the versions before 0.5.0, when each phone had its own app. 0.5.0-beta.1 was checked on both tested phones on 2026-12-30: artwork, Pulse, PIN and fingerprint.
 
 ## How a phone is recognized
 
-`core/Target` lists the phones and ROMs. LineageOS and Infinity-X report the fingerprint of the stock system, so the module reads `ro.build.flavor`, such as `lineage_guacamoleb-userdebug`, `infinity_guacamoleb-user` or `yaap_waffle-user`. For YAAP, the fingerprint is enough too. No dated build ID is used.
+The module knows two families, and `core/Target` lists the phones:
+
+- **LineageOS and the ROMs based on it.** They install `/product/etc/permissions/org.lineageos.android.xml`, the file that declares "this is LineageOS". The path is the same in LineageOS 22.2, 23.2 and 24.0, crDroid, Evolution X and Infinity-X, so a new ROM of the family needs no change here.
+- **YAAP**, which is not based on LineageOS, by its own name.
+
+The phone comes from `ro.build.flavor`, such as `lineage_guacamoleb-userdebug`, `infinity_guacamoleb-user` or `yaap_waffle-user`, because most of these ROMs report the fingerprint of the stock system. For YAAP, the fingerprint is enough too. No dated build ID is used. crDroid and Evolution X build under the name of LineageOS, so the app calls all three "LineageOS-based ROM".
 
 The list is the only thing that depends on the phone. The position and size of the sensor, the screen size and the order of the layers come from SystemUI at runtime. A phone needs a fingerprint sensor under the screen: the overlay stays hidden when SystemUI does not report one.
 
-To add a phone, put its codename and name in `Target.PHONES` and its codename in the ROMs that have an official build for it. `Target.tested` is only for combinations that the maintainer runs or that somebody has checked with the [runtime checklist](#runtime-checklist).
+To add a phone, put its codename and name in `Target.PHONES`. `Target.tested` is only for combinations of phone and ROM that the maintainer runs or that somebody has checked with the [runtime checklist](#runtime-checklist).
 
 ## Checks at startup
 

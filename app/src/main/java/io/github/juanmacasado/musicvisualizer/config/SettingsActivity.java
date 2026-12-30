@@ -22,10 +22,10 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import io.github.juanmacasado.musicvisualizer.R;
-import io.github.juanmacasado.musicvisualizer.core.BuildFlavor;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
 import io.github.juanmacasado.musicvisualizer.core.PulseStyleId;
+import io.github.juanmacasado.musicvisualizer.core.RomInfo;
 import io.github.juanmacasado.musicvisualizer.core.Target;
 import java.util.HashMap;
 import java.util.Map;
@@ -74,8 +74,10 @@ public final class SettingsActivity extends Activity {
         title.setAccessibilityHeading(true);
         layout.addView(title);
         ui.add(layout, ui.text(getString(R.string.settings_subtitle), 14, Widgets.SECONDARY), 6);
-        String flavor = BuildFlavor.read();
-        Target target = Target.find(Build.VERSION.SDK_INT, Build.FINGERPRINT, flavor);
+        String flavor = RomInfo.flavor();
+        Target target =
+                Target.find(
+                        Build.VERSION.SDK_INT, Build.FINGERPRINT, flavor, RomInfo.isLineageBased());
         if (target == null) {
             String notice =
                     flavor.isEmpty()
@@ -88,9 +90,7 @@ public final class SettingsActivity extends Activity {
                         layout,
                         ui.text(
                                 getString(
-                                        R.string.untested_device,
-                                        target.phone(),
-                                        target.rom().label),
+                                        R.string.untested_device, target.phone(), romName(target)),
                                 14,
                                 Widgets.ACCENT),
                         10);
@@ -288,7 +288,7 @@ public final class SettingsActivity extends Activity {
                                         R.string.version_line,
                                         versionName(),
                                         target.phone(),
-                                        target.rom().label),
+                                        romName(target)),
                         12,
                         Widgets.SECONDARY),
                 10);
@@ -442,6 +442,10 @@ public final class SettingsActivity extends Activity {
         pulsePreview.stop();
         flushSliders();
         super.onPause();
+    }
+
+    private String romName(Target target) {
+        return target.rom().isEmpty() ? getString(R.string.lineage_based) : target.rom();
     }
 
     private String versionName() {

@@ -3,7 +3,8 @@
     <string name="settings_subtitle">Portada del álbum y visualizador de audio en la pantalla de bloqueo</string>
     <string name="unsupported_device">Solo vista previa. Este móvil o esta ROM todavía no son compatibles (%1$s).</string>
     <string name="unknown_device">Solo vista previa. No se ha podido identificar la ROM de este móvil.</string>
-    <string name="untested_device">Nadie ha probado todavía el módulo en el %1$s con %2$s. Deja los dos efectos apagados hasta comprobar que el PIN y la huella funcionan, y cuenta qué tal te va.</string>
+    <string name="lineage_based">ROM basada en LineageOS</string>
+    <string name="untested_device">Nadie ha probado todavía el módulo en este móvil y esta ROM (%1$s, %2$s). Deja los dos efectos apagados hasta comprobar que el PIN y la huella funcionan, y cuenta qué tal te va.</string>
 
     <string name="section_status">Estado del módulo</string>
     <string name="status_checking">Comprobando…</string>

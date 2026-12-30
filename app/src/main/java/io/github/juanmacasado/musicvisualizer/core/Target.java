@@ -5,73 +5,28 @@ import static java.util.Map.entry;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * A phone and ROM the module may run on, recognized without depending on OTA dates or incremental
  * build IDs. Only phones with the fingerprint sensor under the screen are listed, because the
- * overlay needs its position. To support another one, add it to {@link #PHONES} and to its ROMs.
+ * overlay needs its position. To support another one, add it to {@link #PHONES}.
+ *
+ * @param rom the name of the ROM, or empty when it is LineageOS or one of the ROMs based on it that
+ *     build under its name, such as crDroid
  */
-public record Target(String codename, Rom rom) {
+public record Target(String codename, Family family, String rom) {
 
-    /** The ROMs, each with the first Android version supported and its phones. */
-    public enum Rom {
-        YAAP(
-                "YAAP",
-                35,
-                Set.of("guacamole", "guacamoleb", "guacamoles", "hotdog", "hotdogb", "waffle")),
-        LINEAGE(
-                "LineageOS",
-                35,
-                Set.of(
-                        "fajita",
-                        "guacamole",
-                        "guacamoleb",
-                        "hotdog",
-                        "hotdogb",
-                        "instantnoodle",
-                        "instantnoodlep",
-                        "kebab",
-                        "lemonade",
-                        "lemonadep",
-                        "lemonades",
-                        "martini",
-                        "salami",
-                        "waffle",
-                        "aston",
-                        "dodge",
-                        "giulia",
-                        "infiniti",
-                        "fairlady",
-                        "avicii",
-                        "ebba",
-                        "gunnar",
-                        "benz",
-                        "avalon",
-                        "lexus",
-                        "astonc",
-                        "audi",
-                        "corvette",
-                        "giuliac",
-                        "hummer",
-                        "ktm")),
-        INFINITY(
-                "Infinity-X",
-                37,
-                Set.of("avicii", "giulia", "giuliac", "guacamoleb", "lemonade", "lemonadep"));
-
-        public final String label;
-        final int minSdk;
-        final Set<String> phones;
-
-        Rom(String label, int minSdk, Set<String> phones) {
-            this.label = label;
-            this.minSdk = minSdk;
-            this.phones = phones;
-        }
+    /** The systems the ROMs are based on. */
+    public enum Family {
+        YAAP,
+        /** LineageOS and the ROMs based on it. */
+        LINEAGE
     }
+
+    private static final int MIN_SDK = 35;
+    private static final String INFINITY = "Infinity-X";
 
     static final Map<String, String> PHONES =
             Map.ofEntries(
@@ -109,37 +64,38 @@ public record Target(String codename, Rom rom) {
                     entry("ktm", "OnePlus Ace 6"));
 
     private static final Pattern FLAVOR =
-            Pattern.compile("(lineage|infinity|yaap)_([a-z0-9]+)-(?:user|userdebug|eng)");
+            Pattern.compile("([a-z0-9]+)_([a-z0-9]+)-(?:user|userdebug|eng)");
 
     /**
-     * The flavor identifies every ROM, since LineageOS and Infinity-X report the fingerprint of the
-     * stock system. YAAP has its own fingerprint, which also covers its variants.
+     * The flavor names the phone, since most of these ROMs report the fingerprint of the stock
+     * system. YAAP has its own fingerprint, which also covers its variants.
      *
      * @param fingerprint {@code Build.FINGERPRINT}
-     * @param flavor {@link BuildFlavor#read()}
+     * @param flavor {@link RomInfo#flavor()}
+     * @param lineage {@link RomInfo#isLineageBased()}
      * @return null when the phone or the ROM is not supported
      */
-    public static Target find(int sdk, String fingerprint, String flavor) {
-        Target target = fromFlavor(flavor);
+    public static Target find(int sdk, String fingerprint, String flavor, boolean lineage) {
+        if (sdk < MIN_SDK) return null;
+        Target target = fromFlavor(flavor, lineage);
         if (target == null) target = fromYaapFingerprint(fingerprint);
-        return target != null
-                        && sdk >= target.rom.minSdk
-                        && target.rom.phones.contains(target.codename)
-                ? target
-                : null;
+        return target != null && PHONES.containsKey(target.codename) ? target : null;
     }
 
-    private static Target fromFlavor(String flavor) {
+    private static Target fromFlavor(String flavor, boolean lineage) {
         if (flavor == null) return null;
         Matcher match = FLAVOR.matcher(flavor);
         if (!match.matches()) return null;
-        Rom rom =
-                switch (match.group(1)) {
-                    case "lineage" -> Rom.LINEAGE;
-                    case "infinity" -> Rom.INFINITY;
-                    default -> Rom.YAAP;
+        String product = match.group(1), codename = match.group(2);
+        if (product.equals("yaap")) return yaap(codename);
+        if (!lineage && !product.equals("lineage")) return null;
+        String rom =
+                switch (product) {
+                    case "lineage" -> "";
+                    case "infinity" -> INFINITY;
+                    default -> product;
                 };
-        return new Target(match.group(2), rom);
+        return new Target(codename, Family.LINEAGE, rom);
     }
 
     /** Such as {@code OnePlus/yaap_waffle_gapps/waffle:17/...}. */
@@ -151,8 +107,12 @@ public record Target(String codename, Rom rom) {
         if (parts.length != 3 || !parts[0].equals("oneplus")) return null;
         String product = "yaap_" + parts[2];
         return parts[1].equals(product) || parts[1].startsWith(product + "_")
-                ? new Target(parts[2], Rom.YAAP)
+                ? yaap(parts[2])
                 : null;
+    }
+
+    private static Target yaap(String codename) {
+        return new Target(codename, Family.YAAP, "YAAP");
     }
 
     /** The name the phone is sold under. */
@@ -160,9 +120,12 @@ public record Target(String codename, Rom rom) {
         return PHONES.get(codename);
     }
 
-    /** Whether the maintainer runs the module on this phone with this ROM. */
+    /**
+     * Whether somebody has checked the module on this phone with this very ROM. Another ROM of the
+     * same family does not count, because each one changes SystemUI.
+     */
     public boolean tested() {
-        return rom == Rom.YAAP && codename.equals("waffle")
-                || rom == Rom.INFINITY && codename.equals("guacamoleb");
+        return family == Family.YAAP && codename.equals("waffle")
+                || rom.equals(INFINITY) && codename.equals("guacamoleb");
     }
 }

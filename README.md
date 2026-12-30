@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/juanmacasado/oneplus-music-visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/oneplus-music-visualizer/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-Full-screen album artwork and a real FFT audio visualizer on the lock screen of **OnePlus phones** with **YAAP**, **LineageOS** or **Infinity-X**, as an Xposed module for SystemUI.
+Full-screen album artwork and a real FFT audio visualizer on the lock screen of **OnePlus phones** with **LineageOS**, the ROMs based on it or **YAAP**, as an Xposed module for SystemUI.
 
 > **Unofficial project.** OnePlus Music Visualizer is independent and is not affiliated with, or endorsed by, OnePlus, YAAP, LineageOS or Infinity-X. Please report problems here, not to them.
 
@@ -26,13 +26,18 @@ Full-screen album artwork and a real FFT audio visualizer on the lock screen of 
 
 ## Supported phones
 
-| ROM | Tested by the maintainer | Recognized, not tested yet |
+| ROM | Tested on | Not tested yet |
 | --- | --- | --- |
-| **YAAP**, Android 15 to 17 | OnePlus 12 | OnePlus 7, 7 Pro, 7 Pro 5G, 7T, 7T Pro |
-| **LineageOS**, Android 15 to 17 | – | OnePlus 6T, 7, 7 Pro, 7T, 7T Pro, 8, 8 Pro, 8T, 9, 9 Pro, 9R, 9RT, 11, 12, 12R, 13, 13R, 15, 15T; Nord, Nord CE 5G, Nord N20, Nord CE4, Nord 4, Nord 5; Ace 3, Ace 3V, Ace 3 Pro, Ace 5, Ace 5 Pro, Ace 6 |
-| **Infinity-X**, Android 17 | OnePlus 7 | OnePlus 9, 9 Pro, 13R, Nord, Ace 5 |
+| **LineageOS and ROMs based on it**, such as Infinity-X, crDroid and Evolution X | OnePlus 7 with Infinity-X | All other phones and ROMs of the family |
+| **YAAP** | OnePlus 12 | All other phones |
 
-On a phone that is **not tested yet**, the app says so. The module checks SystemUI before it does anything and stays off when something does not match, but nobody has seen it run there. [Tell us how it goes](https://github.com/juanmacasado/oneplus-music-visualizer/issues/new/choose), also when it just works.
+Android 15 to 17, on the phones with a fingerprint sensor under the screen:
+
+- **Numbered series:** 6T, 7, 7 Pro, 7 Pro 5G, 7T, 7T Pro, 8, 8 Pro, 8T, 9, 9 Pro, 9R, 9RT, 11, 12, 12R, 13, 13R, 15 and 15T.
+- **Nord:** Nord, CE 5G, N20, CE4, 4 and 5.
+- **Ace:** 3, 3V, 3 Pro, 5, 5 Pro and 6.
+
+On a phone or ROM that is **not tested yet**, the app says so. Each ROM changes SystemUI, so a test on one does not vouch for the others. The module checks SystemUI before it does anything and stays off when something does not match, but nobody has seen it run there. [Tell us how it goes](https://github.com/juanmacasado/oneplus-music-visualizer/issues/new/choose), also when it just works.
 
 Phones with the fingerprint sensor on the side or the back, tablets, OxygenOS and other ROMs are not supported. See [compatibility and OTA checks](docs/COMPATIBILITY.md).
 
@@ -44,7 +49,7 @@ You also need root with Zygisk and an Xposed framework that supports the legacy 
 2. Install it and enable the module for **System UI** (`com.android.systemui`) in your Xposed manager. Reload SystemUI or reboot.
 3. With both effects still off, check that PIN and fingerprint unlock work. Then enable **Full-screen album artwork** and **Audio visualizer** in the app and play some music; they start with a recommended setup that you can adjust.
 
-On Infinity-X, also turn off the lock screen visualizer of the ROM, or both are drawn at the same time.
+Some ROMs, such as Infinity-X, have a lock screen visualizer of their own. Turn it off, or both are drawn at the same time.
 
 **Upgrading:**
 

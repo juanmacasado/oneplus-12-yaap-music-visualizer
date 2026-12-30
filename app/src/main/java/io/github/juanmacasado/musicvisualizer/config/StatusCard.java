@@ -12,11 +12,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import io.github.juanmacasado.musicvisualizer.R;
-import io.github.juanmacasado.musicvisualizer.core.BuildFlavor;
 import io.github.juanmacasado.musicvisualizer.core.Diagnostic;
 import io.github.juanmacasado.musicvisualizer.core.ModuleStatus;
 import io.github.juanmacasado.musicvisualizer.core.ModuleStatus.State;
 import io.github.juanmacasado.musicvisualizer.core.Options;
+import io.github.juanmacasado.musicvisualizer.core.RomInfo;
 
 /**
  * Asks the module in SystemUI how it is doing while the settings are open, and shows the answer.
@@ -137,8 +137,8 @@ final class StatusCard {
                                 + "), "
                                 + Build.FINGERPRINT
                                 + " ("
-                                + BuildFlavor.read()
-                                + ")",
+                                + RomInfo.flavor()
+                                + (RomInfo.isLineageBased() ? ", LineageOS-based)" : ")"),
                         Build.TIME,
                         latest,
                         latest != null && outdated(latest),

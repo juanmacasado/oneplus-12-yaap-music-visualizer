@@ -14,9 +14,9 @@ import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
-import io.github.juanmacasado.musicvisualizer.core.BuildFlavor;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.ModuleStatus.State;
+import io.github.juanmacasado.musicvisualizer.core.RomInfo;
 import io.github.juanmacasado.musicvisualizer.core.StartupGuard;
 import io.github.juanmacasado.musicvisualizer.core.Target;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
@@ -51,7 +51,12 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
                 || !Constants.SYSTEMUI_PACKAGE.equals(p.packageName)
                 || !p.packageName.equals(p.processName)) return;
         installed = true;
-        Target target = Target.find(Build.VERSION.SDK_INT, Build.FINGERPRINT, BuildFlavor.read());
+        Target target =
+                Target.find(
+                        Build.VERSION.SDK_INT,
+                        Build.FINGERPRINT,
+                        RomInfo.flavor(),
+                        RomInfo.isLineageBased());
         if (target == null) {
             ModuleLog.i("Unsupported ROM or device; no hooks installed");
             return;
@@ -59,7 +64,7 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
         ModuleLog.i(
                 target.phone()
                         + ", "
-                        + target.rom().label
+                        + (target.rom().isEmpty() ? "LineageOS-based" : target.rom())
                         + (target.tested() ? "" : "; not tested yet"));
         StartupGuard guard = startupGuard(p);
         boolean mayRun = guard.begin();

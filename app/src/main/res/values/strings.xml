@@ -4,7 +4,8 @@
     <string name="settings_subtitle">Album artwork and audio visualizer on the lock screen</string>
     <string name="unsupported_device">Preview only. This phone or ROM is not supported yet (%1$s).</string>
     <string name="unknown_device">Preview only. The ROM of this phone could not be identified.</string>
-    <string name="untested_device">Nobody has tested the module on %1$s with %2$s yet. Keep both effects off until you have checked that PIN and fingerprint work, and please report how it goes.</string>
+    <string name="lineage_based">LineageOS-based ROM</string>
+    <string name="untested_device">Nobody has tested the module on this phone and ROM yet (%1$s, %2$s). Keep both effects off until you have checked that PIN and fingerprint work, and please report how it goes.</string>
 
     <string name="section_status">Module status</string>
     <string name="status_checking">Checking…</string>
