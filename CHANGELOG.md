@@ -10,6 +10,7 @@ Notable changes to OnePlus Music Visualizer, called YAAP Music Visualizer up to 
 
 - **LineageOS and the ROMs based on it are now one family**, recognized by the mark that LineageOS leaves in the system instead of by the name of each ROM. Other ROMs based on LineageOS work without a new version of the module. The app still names the ROM and says when nobody has tested it.
 - All listed phones are recognized with every supported ROM, on Android 15 to 17.
+- The documentation states that ColorOS and OxygenOS are not supported.
 
 ## 0.5.0-beta.1 – 2026-12-30
 

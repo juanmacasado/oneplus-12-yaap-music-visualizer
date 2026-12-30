@@ -26,6 +26,9 @@ Full-screen album artwork and a real FFT audio visualizer on the lock screen of 
 
 ## Supported phones
 
+> [!WARNING]
+> **ColorOS and OxygenOS are not supported.** The module does not work on the stock system of any OnePlus phone. It needs a custom ROM from the table below.
+
 | ROM | Tested on | Not tested yet |
 | --- | --- | --- |
 | **LineageOS and ROMs based on it**, such as Infinity-X, crDroid and Evolution X | OnePlus 7 with Infinity-X | All other phones and ROMs of the family |
@@ -39,7 +42,7 @@ Android 15 to 17, on the phones with a fingerprint sensor under the screen:
 
 On a phone or ROM that is **not tested yet**, the app says so. Each ROM changes SystemUI, so a test on one does not vouch for the others. The module checks SystemUI before it does anything and stays off when something does not match, but nobody has seen it run there. [Tell us how it goes](https://github.com/juanmacasado/oneplus-music-visualizer/issues/new/choose), also when it just works.
 
-Phones with the fingerprint sensor on the side or the back, tablets, OxygenOS and other ROMs are not supported. See [compatibility and OTA checks](docs/COMPATIBILITY.md).
+Phones with the fingerprint sensor on the side or the back, tablets and ROMs outside these two families are not supported either. See [compatibility and OTA checks](docs/COMPATIBILITY.md).
 
 You also need root with Zygisk and an Xposed framework that supports the legacy Xposed API. Development uses Vector 2.2.
 

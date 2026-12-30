@@ -12,6 +12,8 @@ The evidence above was collected with the versions before 0.5.0, when each phone
 
 ## How a phone is recognized
 
+**ColorOS and OxygenOS are not supported.** Their SystemUI is different, and the module installs no hooks there.
+
 The module knows two families, and `core/Target` lists the phones:
 
 - **LineageOS and the ROMs based on it.** They install `/product/etc/permissions/org.lineageos.android.xml`, the file that declares "this is LineageOS". The path is the same in LineageOS 22.2, 23.2 and 24.0, crDroid, Evolution X and Infinity-X, so a new ROM of the family needs no change here.
