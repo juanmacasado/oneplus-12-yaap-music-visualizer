@@ -4,6 +4,14 @@ Notable changes to OnePlus Music Visualizer, called YAAP Music Visualizer up to 
 
 ## Unreleased
 
+## 0.5.0-beta.4 – 2026-12-30
+
+### Changed
+
+- The module uses the modern libxposed API 101 instead of the legacy Xposed API 82. It needs a framework that supports it, such as Vector 2.1 or later.
+- The scope is fixed to System UI, the only app the module works in.
+- The description in the Xposed manager is translated to Spanish.
+
 ## 0.5.0-beta.3 – 2026-12-30
 
 ### Added

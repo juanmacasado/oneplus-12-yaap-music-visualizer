@@ -5,7 +5,7 @@ There are two build paths that produce the same app:
 - **Gradle** for development: Android Studio, unit tests and Android lint.
 - **SDK script** (`scripts/build-sdk.sh`) for release APKs. It calls the SDK tools directly and produces byte-identical APKs from the same source and tools. CI checks this on every change.
 
-Both need **JDK 21** and Android SDK Platform 36 with Build Tools 36.0.0. The SDK script also needs Python 3.11 or later. The [Xposed API 82](https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar) is used for compilation only and is never packaged.
+Both need **JDK 21** and Android SDK Platform 36 with Build Tools 36.0.0. The SDK script also needs Python 3.11 or later. The [libxposed API](https://github.com/libxposed/api) 101.0.1 is used for compilation only and is never packaged.
 
 ## Development with Gradle
 
@@ -16,15 +16,10 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Gradle resolves the Xposed API from `api.xposed.info`. To use the checksum-verified JAR like CI, fetch it first and pass `-PxposedApiJar="$XPOSED_API_JAR"`:
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Gradle resolves the libxposed API from Maven Central. To use the checksum-verified JAR like CI, fetch it first and pass `-PxposedApiJar="$XPOSED_API_JAR"`:
 
 ```bash
-mkdir -p build/deps
-curl -fsSL --proto '=https' \
-  https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar \
-  -o build/deps/api-82.jar
-sha256sum -c scripts/xposed-api-82.sha256
-export XPOSED_API_JAR="$PWD/build/deps/api-82.jar"
+export XPOSED_API_JAR="$(bash scripts/fetch-xposed-api.sh)"
 ```
 
 `./gradlew spotlessApply` formats Java with google-java-format (AOSP style) and tidies the other text files. `bash scripts/check-local.sh` runs the same checks as the Gradle job in CI, including the format check, plus the packaging check. Unit tests live in `app/src/test` and run on the JVM against Android stubs, so code that touches Android at class construction fails there.
@@ -52,7 +47,7 @@ Releases are signed locally. The release key and its password stay outside Git a
 3. Sign it and attach it to a draft release, marked as a prerelease unless the tag is stable. Then start **Publish signed APK** on `main` with the tag and the signed APK's SHA-256.
 
 ```bash
-tag=v0.5.0-beta.3
+tag=v0.5.0-beta.4
 commit=$(git rev-parse "$tag^{commit}")
 gh run download -n "OnePlus-Music-Visualizer-unsigned-$commit" -D build/ci-release
 apk="build/OnePlus-Music-Visualizer-${tag#v}.apk"
