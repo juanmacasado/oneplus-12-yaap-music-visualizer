@@ -4,6 +4,8 @@ Notable changes to OnePlus Music Visualizer, called YAAP Music Visualizer up to 
 
 ## Unreleased
 
+## 0.5.0-beta.1 – 2026-12-30
+
 ### Added
 
 - **More phones.** The module, now called **OnePlus Music Visualizer**, also recognizes OnePlus phones with a fingerprint sensor under the screen running **LineageOS** (Android 15 to 17), **Infinity-X** (Android 17) or YAAP. Only the OnePlus 12 with YAAP and the OnePlus 7 with Infinity-X are tested; on the others the app says that nobody has tried it yet.

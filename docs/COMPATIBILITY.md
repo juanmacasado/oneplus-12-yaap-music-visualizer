@@ -8,7 +8,7 @@
 | Infinity-X 4.3 (Android 17) | All 48 members of the contract found in the SystemUI APK of the OnePlus 7 build of 2026-12-22. Artwork, Pulse on the speaker with OpenTubeX, PIN, fingerprint and face unlock checked on that phone on 2026-12-30. | Other phones, routes and transitions |
 | LineageOS [22.2](https://github.com/LineageOS/android_frameworks_base/tree/lineage-22.2), [23.2](https://github.com/LineageOS/android_frameworks_base/tree/lineage-23.2) and [24.0](https://github.com/LineageOS/android_frameworks_base/tree/lineage-24.0) (Android 15, 16 and 17) | Every member that the contract requires on each version, and the layer order, found in the source on 2026-12-30. The device trees of the listed phones declare a sensor under the screen. | Device APK verification and runtime behavior on every phone |
 
-The evidence above was collected with the versions before 0.5.0, when each phone had its own app.
+The evidence above was collected with the versions before 0.5.0, when each phone had its own app. 0.5.0-beta.1 was checked on both tested phones on 2026-12-30: artwork, Pulse, PIN and fingerprint.
 
 ## How a phone is recognized
 
