@@ -3,16 +3,12 @@ package io.github.juanmacasado.musicvisualizer.hooks;
 
 import static io.github.juanmacasado.musicvisualizer.hooks.SystemUiContract.*;
 
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.IXposedHookZygoteInit;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
 import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.ModuleStatus.State;
@@ -20,37 +16,42 @@ import io.github.juanmacasado.musicvisualizer.core.RomInfo;
 import io.github.juanmacasado.musicvisualizer.core.StartupGuard;
 import io.github.juanmacasado.musicvisualizer.core.Target;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
+import io.github.libxposed.api.XposedModule;
 import java.io.File;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Legacy API is intentional: compatible with the installed Vector 2.2 legacy bridge. */
-public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygoteInit {
-    // Vector constructs this entry point during Zygote specialization, before a main Looper exists.
+/** Listed in {@code META-INF/xposed/java_init.list}; written for libxposed API 101. */
+public final class EntryPoint extends XposedModule {
+    // The framework constructs this entry point before a main Looper exists.
     private Handler main;
-    private final List<XC_MethodHook.Unhook> hooks = new ArrayList<>();
+    private final List<HookHandle> hooks = new ArrayList<>();
     private VisualizerRuntime runtime;
     private ViewGroup pendingRoot;
     private Object window, scrim, udfps, mediaManager;
     private boolean finger, installed;
     private volatile boolean disabled;
     private String[] windowGuards;
-    private String modulePath = "";
+    private String processName = "", modulePath = "";
     private StatusReporter status;
 
     @Override
-    public void initZygote(StartupParam param) {
-        if (param != null && param.modulePath != null) modulePath = param.modulePath;
+    public void onModuleLoaded(ModuleLoadedParam param) {
+        processName = param.getProcessName();
     }
 
     @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam p) {
+    public void onPackageReady(PackageReadyParam p) {
+        // SystemUI loads other packages too, and has processes besides the main one.
         if (installed
-                || !Constants.SYSTEMUI_PACKAGE.equals(p.packageName)
-                || !p.packageName.equals(p.processName)) return;
+                || !Constants.SYSTEMUI_PACKAGE.equals(p.getPackageName())
+                || !Constants.SYSTEMUI_PACKAGE.equals(processName)) return;
         installed = true;
+        String path = getModuleApplicationInfo().sourceDir;
+        if (path != null) modulePath = path;
         Target target =
                 Target.find(
                         Build.VERSION.SDK_INT,
@@ -62,11 +63,17 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
             return;
         }
         ModuleLog.i(
+                getFrameworkName()
+                        + " "
+                        + getFrameworkVersion()
+                        + ", Xposed API "
+                        + getApiVersion());
+        ModuleLog.i(
                 target.phone()
                         + ", "
                         + (target.rom().isEmpty() ? "LineageOS-based" : target.rom())
                         + (target.tested() ? "" : "; not tested yet"));
-        StartupGuard guard = startupGuard(p);
+        StartupGuard guard = startupGuard(p.getApplicationInfo());
         boolean mayRun = guard.begin();
         status = new StatusReporter(modulePath, guard);
         status.start(mayRun ? State.WAITING : State.PAUSED);
@@ -77,7 +84,7 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
         try {
             // Verifies every class, field and method in SystemUiContract before any hook exists.
             ContractVerifier.Verified contract =
-                    ContractVerifier.verify(p.classLoader, Build.VERSION.SDK_INT);
+                    ContractVerifier.verify(p.getClassLoader(), Build.VERSION.SDK_INT);
             windowGuards = contract.windowGuards();
             Class<?> windowClass = contract.type(WINDOW);
             Class<?> mediaClass = contract.type(MEDIA);
@@ -98,27 +105,21 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
             Method fingerUp = contract.method(UDFPS, FINGER_UP);
             // Verify everything before registering any callback; partial registration is rolled
             // back.
-            hook(
+            watch(
                     apply,
-                    new Callback() {
-                        @Override
-                        void run(MethodHookParam q) throws ReflectiveOperationException {
-                            window = q.thisObject;
-                            if (runtime != null) runtime.state(q.args[0]);
-                            else if (Reflect.get(window, ROOT_VIEW) instanceof ViewGroup root)
-                                queueAttach(root);
-                        }
+                    q -> {
+                        window = q.getThisObject();
+                        if (runtime != null) runtime.state(q.getArg(0));
+                        else if (Reflect.get(window, ROOT_VIEW) instanceof ViewGroup root)
+                            queueAttach(root);
                     },
                     true);
-            Callback attached =
-                    new Callback() {
-                        @Override
-                        void run(MethodHookParam q) {
-                            queueAttach((ViewGroup) q.thisObject);
-                        }
+            Signal attached =
+                    q -> {
+                        queueAttach((ViewGroup) q.getThisObject());
                     };
-            if (rootAttach != null) hook(rootAttach, attached, false);
-            if (shadeRootAttach != null) hook(shadeRootAttach, attached, false);
+            if (rootAttach != null) watch(rootAttach, attached, false);
+            if (shadeRootAttach != null) watch(shadeRootAttach, attached, false);
             if (mediaUpdate != null)
                 observe(
                         mediaUpdate,
@@ -126,36 +127,27 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
                             mediaManager = owner;
                             updateMedia();
                         });
-            Callback scrimChanged =
-                    new Callback() {
-                        @Override
-                        void run(MethodHookParam q) {
-                            scrim = q.thisObject;
-                            if (runtime != null) runtime.scrim(scrim);
-                        }
+            Signal scrimChanged =
+                    q -> {
+                        scrim = q.getThisObject();
+                        if (runtime != null) runtime.scrim(scrim);
                     };
-            hook(scrimUpdate, scrimChanged, true);
-            hook(scrimApply, scrimChanged, true);
-            hook(
+            watch(scrimUpdate, scrimChanged, true);
+            watch(scrimApply, scrimChanged, true);
+            watch(
                     fingerDown,
-                    new Callback() {
-                        @Override
-                        void run(MethodHookParam q) {
-                            udfps = q.thisObject;
-                            finger = true;
-                            updateUdfps();
-                        }
+                    q -> {
+                        udfps = q.getThisObject();
+                        finger = true;
+                        updateUdfps();
                     },
                     true);
-            hook(
+            watch(
                     fingerUp,
-                    new Callback() {
-                        @Override
-                        void run(MethodHookParam q) throws ReflectiveOperationException {
-                            udfps = q.thisObject;
-                            finger = Reflect.bool(udfps, FINGER_DOWN_FIELD);
-                            updateUdfps();
-                        }
+                    q -> {
+                        udfps = q.getThisObject();
+                        finger = Reflect.bool(udfps, FINGER_DOWN_FIELD);
+                        updateUdfps();
                     },
                     false);
             constructors(
@@ -186,14 +178,11 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
             // Sensor geometry can change after display-mode/resolution updates.
             for (Method m : udfpsClass.getDeclaredMethods())
                 if (m.getName().equals(UPDATE_OVERLAY_PARAMS))
-                    hook(
+                    watch(
                             m,
-                            new Callback() {
-                                @Override
-                                void run(MethodHookParam q) {
-                                    udfps = q.thisObject;
-                                    updateUdfps();
-                                }
+                            q -> {
+                                udfps = q.getThisObject();
+                                updateUdfps();
                             },
                             false);
             ModuleLog.i("Hooks registered; features default OFF; runtime unvalidated");
@@ -208,8 +197,8 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
      * The count lives in SystemUI's device-protected storage, readable before the first unlock. The
      * module's path changes with every install and the build time with every OTA.
      */
-    private StartupGuard startupGuard(XC_LoadPackage.LoadPackageParam p) {
-        String data = p.appInfo == null ? null : p.appInfo.deviceProtectedDataDir;
+    private StartupGuard startupGuard(ApplicationInfo systemUi) {
+        String data = systemUi.deviceProtectedDataDir;
         File file = data == null ? null : new File(data, "files/oneplus-music-visualizer.startup");
         return new StartupGuard(file, modulePath + " " + Build.TIME);
     }
@@ -298,7 +287,7 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
     }
 
     private void unhookAll() {
-        for (XC_MethodHook.Unhook hook : hooks)
+        for (HookHandle hook : hooks)
             try {
                 hook.unhook();
             } catch (Throwable ignored) {
@@ -306,102 +295,80 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
         hooks.clear();
     }
 
-    private abstract class Callback extends XC_MethodHook {
-        abstract void run(MethodHookParam q) throws Throwable;
+    /** Reads a SystemUI signal on its main thread. The chain is only valid during the call. */
+    private interface Signal {
+        void run(Chain q) throws Throwable;
+    }
 
-        private void dispatch(MethodHookParam q) {
-            if (disabled) return;
-            Looper mainLooper = Looper.getMainLooper();
-            if (mainLooper == null) return;
-            // Security signals may only mutate the UI synchronously on SystemUI's main looper.
-            if (Looper.myLooper() != mainLooper) {
-                String methodName =
-                        q.method.getDeclaringClass().getSimpleName() + "." + q.method.getName();
-                new Handler(mainLooper)
-                        .post(() ->
-                                disable(
-                                        new IllegalStateException(
-                                                "Unexpected hook thread: " + methodName)));
-                return;
-            }
-            if (main == null) main = new Handler(mainLooper);
-            if (q.hasThrowable()) {
-                disable(q.getThrowable());
-                return;
-            }
-            try {
-                run(q);
-            } catch (Throwable e) {
-                disable(e);
-            }
+    private void dispatch(Signal signal, Chain q, Throwable error) {
+        if (disabled) return;
+        Looper mainLooper = Looper.getMainLooper();
+        if (mainLooper == null) return;
+        // Security signals may only mutate the UI synchronously on SystemUI's main looper.
+        if (Looper.myLooper() != mainLooper) {
+            Executable method = q.getExecutable();
+            String name = method.getDeclaringClass().getSimpleName() + "." + method.getName();
+            new Handler(mainLooper)
+                    .post(() ->
+                            disable(new IllegalStateException("Unexpected hook thread: " + name)));
+            return;
         }
-
-        @Override
-        protected void afterHookedMethod(MethodHookParam q) {
-            dispatch(q);
+        if (main == null) main = new Handler(mainLooper);
+        if (error != null) {
+            disable(error);
+            return;
+        }
+        try {
+            signal.run(q);
+        } catch (Throwable e) {
+            disable(e);
         }
     }
 
-    private void hook(Method method, Callback callback, boolean before) {
-        registered(
-                XposedBridge.hookMethod(
-                        method,
-                        before
-                                ? new XC_MethodHook() {
-                                    @Override
-                                    protected void beforeHookedMethod(MethodHookParam q) {
-                                        callback.dispatch(q);
-                                    }
-
-                                    @Override
-                                    protected void afterHookedMethod(MethodHookParam q) {
-                                        callback.dispatch(q);
-                                    }
-                                }
-                                : callback));
+    private void watch(Method method, Signal signal, boolean before) {
+        Interceptor.Observer observer = (q, error) -> dispatch(signal, q, error);
+        register(method, new Interceptor(before ? observer : null, observer));
     }
 
-    private void registered(XC_MethodHook.Unhook unhook) {
-        if (unhook == null) throw new IllegalStateException("Vector rejected hook registration");
-        hooks.add(unhook);
+    private void register(Executable target, Interceptor interceptor) {
+        // Should the interceptor itself fail, SystemUI's own call must still go through.
+        hooks.add(hook(target).setExceptionMode(ExceptionMode.PROTECTIVE).intercept(interceptor));
     }
 
     private interface OwnerObserver {
         void accept(Object owner) throws Throwable;
     }
 
-    private XC_MethodHook observation(OwnerObserver observer) {
-        return new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
-                if (param.hasThrowable()) return;
-                Looper mainLooper = Looper.getMainLooper();
-                if (mainLooper == null) return;
-                // A method parameter object belongs to Vector. Only retain the owner.
-                Object owner = param.thisObject;
-                Runnable deliver =
-                        () -> {
-                            if (disabled) return;
-                            if (main == null) main = new Handler(mainLooper);
-                            try {
-                                observer.accept(owner);
-                            } catch (Throwable error) {
-                                disable(error);
-                            }
-                        };
-                if (Looper.myLooper() == mainLooper) deliver.run();
-                else new Handler(mainLooper).post(deliver);
-            }
-        };
+    private Interceptor observation(OwnerObserver observer) {
+        return new Interceptor(
+                null,
+                (q, failure) -> {
+                    if (failure != null) return;
+                    Looper mainLooper = Looper.getMainLooper();
+                    if (mainLooper == null) return;
+                    // The chain belongs to the framework. Only retain the owner.
+                    Object owner = q.getThisObject();
+                    Runnable deliver =
+                            () -> {
+                                if (disabled) return;
+                                if (main == null) main = new Handler(mainLooper);
+                                try {
+                                    observer.accept(owner);
+                                } catch (Throwable error) {
+                                    disable(error);
+                                }
+                            };
+                    if (Looper.myLooper() == mainLooper) deliver.run();
+                    else new Handler(mainLooper).post(deliver);
+                });
     }
 
     private void observe(Method method, OwnerObserver observer) {
-        registered(XposedBridge.hookMethod(method, observation(observer)));
+        register(method, observation(observer));
     }
 
     private void constructors(Class<?> type, OwnerObserver observer) {
-        XC_MethodHook callback = observation(observer);
-        for (Constructor<?> c : type.getDeclaredConstructors())
-            registered(XposedBridge.hookMethod(c, callback));
+        Interceptor interceptor = observation(observer);
+        for (Constructor<?> c : type.getDeclaredConstructors()) register(c, interceptor);
     }
 }

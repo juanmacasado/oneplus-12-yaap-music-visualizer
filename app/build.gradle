@@ -34,7 +34,8 @@ android {
     }
 }
 
-tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:all', '-Werror'] }
+// -classfile: the libxposed API carries AndroidX annotations, which are not needed here.
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:all,-classfile', '-Werror'] }
 
 def xposedApi = providers.gradleProperty('xposedApiJar').map { files(it) }
 dependencies {
@@ -42,8 +43,8 @@ dependencies {
         compileOnly xposedApi.get()
         testImplementation xposedApi.get()
     } else {
-        compileOnly 'de.robv.android.xposed:api:82'
-        testImplementation 'de.robv.android.xposed:api:82'
+        compileOnly 'io.github.libxposed:api:101.0.1'
+        testImplementation 'io.github.libxposed:api:101.0.1'
     }
     testImplementation 'junit:junit:4.13.2'
 }

@@ -6,7 +6,7 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$project_dir"
 sdk_dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 build_dir=${1:?Usage: build-sdk.sh /absolute/path/to/new-output-directory}
-api_jar=${XPOSED_API_JAR:?Point XPOSED_API_JAR to the official Xposed API 82 jar}
+api_jar=${XPOSED_API_JAR:?Set XPOSED_API_JAR to the output of scripts/fetch-xposed-api.sh}
 build_type=${OMV_BUILD_TYPE:-debug}
 aapt_flags=()
 case "$build_type" in
@@ -35,7 +35,7 @@ mapfile -t settings <<< "$settings_text"
 tools_dir=$sdk_dir/build-tools/${settings[2]}
 android_jar=$sdk_dir/platforms/android-${settings[1]}/android.jar
 [[ -f "$android_jar" && -f "$api_jar" ]]
-[[ $(sha256sum "$api_jar" | cut -d ' ' -f 1) == f48c635f1c7469fdec0e00ad2ea0b7a6b2f5b55065784a35b7ca3a84615e8e25 ]]
+[[ $(sha256sum "$api_jar" | cut -d ' ' -f 1) == 2421b40ad9a0015731a1399fd547c7132ad73491a6b6864ce9c9f3d1bbf0a120 ]]
 mkdir -- "$build_dir"
 mkdir -- "$build_dir/classes" "$build_dir/dex" "$build_dir/gen"
 
@@ -50,10 +50,10 @@ PY
 "$tools_dir/aapt2" link -I "$android_jar" --manifest "$build_dir/AndroidManifest.xml" \
     --min-sdk-version "${settings[3]}" --target-sdk-version "${settings[4]}" \
     --version-code "${settings[5]}" --version-name "${settings[6]}" "${aapt_flags[@]}" \
-    -A app/src/main/assets --java "$build_dir/gen" -o "$build_dir/resources.apk" "$build_dir/resources.zip"
+    --java "$build_dir/gen" -o "$build_dir/resources.apk" "$build_dir/resources.zip"
 
 mapfile -d '' -t sources < <(find app/src/main/java "$build_dir/gen" -name '*.java' -print0 | sort -z)
-javac --release 17 -Xlint:all -Werror -cp "$android_jar:$api_jar" -d "$build_dir/classes" "${sources[@]}"
+javac --release 17 -Xlint:all,-classfile -Werror -cp "$android_jar:$api_jar" -d "$build_dir/classes" "${sources[@]}"
 mapfile -d '' -t bytecode < <(find "$build_dir/classes" -name '*.class' -print0 | sort -z)
 "$tools_dir/d8" "--$build_type" --min-api "${settings[3]}" --lib "$android_jar" --classpath "$api_jar" \
     --output "$build_dir/dex" "${bytecode[@]}"
@@ -67,6 +67,12 @@ with ZipFile(build / 'resources.apk') as resources, ZipFile(build / 'unaligned.a
         item = ZipInfo(name)
         item.compress_type = resources.getinfo(name).compress_type
         apk.writestr(item, resources.read(name))
+    # Tells the Xposed framework what to load, as Gradle packages it.
+    java_resources = Path('app/src/main/resources')
+    for source in sorted(path for path in java_resources.rglob('*') if path.is_file()):
+        item = ZipInfo(source.relative_to(java_resources).as_posix())
+        item.compress_type = ZIP_DEFLATED
+        apk.writestr(item, source.read_bytes())
     for source in sorted((build / 'dex').glob('classes*.dex')):
         item = ZipInfo(source.name)
         item.compress_type = ZIP_DEFLATED

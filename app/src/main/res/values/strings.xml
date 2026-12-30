@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OnePlus Music Visualizer</string>
+    <string name="module_description">Lock screen album artwork and audio visualizer for OnePlus phones with YAAP, LineageOS or a ROM based on it. Both effects start turned off.</string>
     <string name="settings_subtitle">Album artwork and audio visualizer on the lock screen</string>
     <string name="unsupported_device">Preview only. This phone or ROM is not supported yet (%1$s).</string>
     <string name="unknown_device">Preview only. The ROM of this phone could not be identified.</string>

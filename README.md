@@ -44,7 +44,7 @@ On a phone or ROM that is **not tested yet**, the app says so. Each ROM changes 
 
 Phones with the fingerprint sensor on the side or the back, tablets and ROMs outside these two families are not supported either. See [compatibility and OTA checks](docs/COMPATIBILITY.md).
 
-You also need root with Zygisk and an Xposed framework that supports the legacy Xposed API. Development uses Vector 2.2.
+You also need root with Zygisk and an Xposed framework with the modern [libxposed API](https://github.com/libxposed/api) 101 or later, such as [Vector](https://github.com/JingMatrix/Vector) 2.1 or later. Development uses Vector 2.2. A framework that only has the legacy API does not load the module; 0.5.0-beta.3 was the last version for it.
 
 ## Installation
 

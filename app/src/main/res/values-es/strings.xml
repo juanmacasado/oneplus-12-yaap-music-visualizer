@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="module_description">Portada del álbum y visualizador de audio en la pantalla de bloqueo para móviles OnePlus con YAAP, LineageOS o una ROM basada en ella. Los dos efectos empiezan desactivados.</string>
     <string name="settings_subtitle">Portada del álbum y visualizador de audio en la pantalla de bloqueo</string>
     <string name="unsupported_device">Solo vista previa. Este móvil o esta ROM todavía no son compatibles (%1$s).</string>
     <string name="unknown_device">Solo vista previa. No se ha podido identificar la ROM de este móvil.</string>
