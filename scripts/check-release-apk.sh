@@ -17,7 +17,7 @@ badging=$("$tools_dir/aapt2" dump badging "$apk")
 package_line=$(sed -n '/^package: /p' <<< "$badging")
 [[ "$package_line" == "package: name='io.github.juanmacasado.musicvisualizer' "* ]]
 [[ "$package_line" == *" versionName='${tag#v}' "* ]]
-grep -Fx "application-label:'YAAP Music Visualizer'" <<< "$badging"
+grep -Fx "application-label:'OnePlus Music Visualizer'" <<< "$badging"
 if grep -q '^application-debuggable' <<< "$badging"; then
     printf 'The release APK must not be debuggable.\n' >&2
     exit 1

@@ -21,12 +21,14 @@ import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import io.github.juanmacasado.musicvisualizer.audio.PulseCapture;
 import io.github.juanmacasado.musicvisualizer.config.ConfigClient;
 import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
 import io.github.juanmacasado.musicvisualizer.core.AlbumColors;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
+import io.github.juanmacasado.musicvisualizer.core.LayerOrder;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenGate;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenPrivacy;
 import io.github.juanmacasado.musicvisualizer.core.Options;
@@ -152,7 +154,7 @@ public final class VisualizerRuntime {
                 new AudioManager.AudioPlaybackCallback() {
                     @Override
                     public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
-                        if (options.pulse && options.haptics == HapticsMode.WHILE_PLAYING) {
+                        if (backgroundHapticsChosen()) {
                             queueRender();
                             // isMusicActive() can lag the callback; look again a moment later.
                             main.removeCallbacks(recheckPlayback);
@@ -178,6 +180,7 @@ public final class VisualizerRuntime {
         } catch (RuntimeException e) {
             closed = true;
             root.removeOnLayoutChangeListener(layoutListener);
+            stopWatchingPlayback();
             artwork.close();
             throw e;
         }
@@ -217,6 +220,15 @@ public final class VisualizerRuntime {
                                     }
                                     surfaceChanged();
                                 }));
+    }
+
+    private void stopWatchingPlayback() {
+        if (!playbackWatched) return;
+        playbackWatched = false;
+        try {
+            audioManager.unregisterAudioPlaybackCallback(playbackWatcher);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private void guarded(Runnable action) {
@@ -259,7 +271,7 @@ public final class VisualizerRuntime {
 
     private void refreshMediaSource() throws ReflectiveOperationException {
         if (mediaManager == null) return;
-        // YAAP can update these fields on its executor after dispatchUpdateMediaMetaData.
+        // SystemUI can update these fields on its executor after dispatchUpdateMediaMetaData.
         // Read them directly once the lockscreen is eligible instead of using an old snapshot.
         MediaController current = (MediaController) Reflect.get(mediaManager, MEDIA_CONTROLLER);
         MediaMetadata metadata = (MediaMetadata) Reflect.get(mediaManager, MEDIA_METADATA);
@@ -268,6 +280,14 @@ public final class VisualizerRuntime {
         selectedController = current;
         selectedMetadata = metadata;
         mediaDirty = true;
+    }
+
+    private void followMedia() throws ReflectiveOperationException {
+        refreshMediaSource();
+        if (!mediaDirty && mediaBound) return;
+        mediaDirty = false;
+        mediaBound = true;
+        media.bind(selectedController, selectedMetadata);
     }
 
     private boolean mayPrepare() {
@@ -348,7 +368,8 @@ public final class VisualizerRuntime {
             return overlay.getParent() != null
                     && root.findViewById(id(SCRIM_BEHIND_ID)) == behind
                     && behind.getParent() == overlay.getParent()
-                    && front.getParent() == overlay.getParent();
+                    && front.getParent() == overlay.getParent()
+                    && raise();
         behind = root.findViewById(id(SCRIM_BEHIND_ID));
         front = root.findViewById(id(SCRIM_IN_FRONT_ID));
         bouncer = root.findViewById(id(BOUNCER_ID));
@@ -362,13 +383,39 @@ public final class VisualizerRuntime {
         if (front.getParent() != parent
                 || keyguard.getParent() != parent
                 || bouncer.getParent() != parent) return false;
-        int index = parent.indexOfChild(behind) + 1;
-        if (index <= 0
-                || parent.indexOfChild(keyguard) < index
-                || parent.indexOfChild(front) < index) return false;
+        int scrim = parent.indexOfChild(behind), limit = layerLimit(parent);
+        if (limit <= scrim) return false;
+        int index = LayerOrder.overlayIndex(scrim, limit, at -> isImage(parent, at));
         overlay = new SafeOverlay(context);
         overlay.art.configure(options);
         overlay.pulse.configure(options, pulseTint(), false);
+        parent.addView(overlay, index, new FrameLayout.LayoutParams(-1, -1));
+        return true;
+    }
+
+    /** The first layer that must stay above the overlay. */
+    private int layerLimit(ViewGroup parent) {
+        int limit = Math.min(parent.indexOfChild(keyguard), parent.indexOfChild(front));
+        View panel = root.findViewById(id(PANEL_ID));
+        int at = panel == null ? -1 : parent.indexOfChild(panel);
+        return at > parent.indexOfChild(behind) ? Math.min(limit, at) : limit;
+    }
+
+    private static boolean isImage(ViewGroup parent, int at) {
+        return parent.getChildAt(at) instanceof ImageView;
+    }
+
+    /** Moves the overlay up when the ROM has added its own artwork over it. */
+    private boolean raise() {
+        ViewGroup parent = (ViewGroup) overlay.getParent();
+        int limit = layerLimit(parent);
+        if (limit <= parent.indexOfChild(behind)) return false;
+        if (!LayerOrder.covered(parent.indexOfChild(overlay), limit, at -> isImage(parent, at)))
+            return true;
+        parent.removeView(overlay);
+        int index =
+                LayerOrder.overlayIndex(
+                        parent.indexOfChild(behind), layerLimit(parent), at -> isImage(parent, at));
         parent.addView(overlay, index, new FrameLayout.LayoutParams(-1, -1));
         return true;
     }
@@ -391,15 +438,12 @@ public final class VisualizerRuntime {
             String blocker = surfaceBlock();
             if (blocker != null) {
                 reportRender(blocker);
+                // Background haptics follow "Show for", so the current player must be known.
+                if (backgroundHapticsChosen() && !options.players.all()) followMedia();
                 suspend();
                 return;
             }
-            refreshMediaSource();
-            if (mediaDirty || !mediaBound) {
-                mediaDirty = false;
-                mediaBound = true;
-                media.bind(selectedController, selectedMetadata);
-            }
+            followMedia();
             boolean allowedPlayer = playing && options.players.allows(player);
             if (!allowedPlayer) {
                 reportRender(
@@ -534,6 +578,11 @@ public final class VisualizerRuntime {
                                 }
 
                                 @Override
+                                public void onSilence() {
+                                    status.pulse("listening, silent so far");
+                                }
+
+                                @Override
                                 public void onUnavailable(String reason) {
                                     status.pulse("unavailable: " + reason);
                                 }
@@ -543,14 +592,19 @@ public final class VisualizerRuntime {
 
     /**
      * With {@link HapticsMode#WHILE_PLAYING}, bass beats keep vibrating while the effects are
-     * hidden, as long as Pulse is enabled and music plays. Only the capture runs; nothing is drawn.
+     * hidden, as long as Pulse is enabled and an allowed player plays. Only the capture runs;
+     * nothing is drawn.
      */
     private boolean wantsBackgroundHaptics() {
-        return options.pulse
-                && options.haptics == HapticsMode.WHILE_PLAYING
+        return backgroundHapticsChosen()
                 && mayPrepare()
+                && (options.players.all() || playing && options.players.allows(player))
                 && audioManager != null
                 && audioManager.isMusicActive();
+    }
+
+    private boolean backgroundHapticsChosen() {
+        return options.pulse && options.haptics == HapticsMode.WHILE_PLAYING;
     }
 
     private void reportBackgroundHaptics(boolean running) {
@@ -597,11 +651,7 @@ public final class VisualizerRuntime {
             capture.close();
             capture = null;
         }
-        if (playbackWatched)
-            try {
-                audioManager.unregisterAudioPlaybackCallback(playbackWatcher);
-            } catch (RuntimeException ignored) {
-            }
+        stopWatchingPlayback();
         media.close();
         artwork.close();
         config.close();

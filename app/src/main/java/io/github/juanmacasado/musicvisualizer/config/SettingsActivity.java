@@ -22,10 +22,11 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import io.github.juanmacasado.musicvisualizer.R;
+import io.github.juanmacasado.musicvisualizer.core.BuildFlavor;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
 import io.github.juanmacasado.musicvisualizer.core.PulseStyleId;
-import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
+import io.github.juanmacasado.musicvisualizer.core.Target;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -73,9 +74,26 @@ public final class SettingsActivity extends Activity {
         title.setAccessibilityHeading(true);
         layout.addView(title);
         ui.add(layout, ui.text(getString(R.string.settings_subtitle), 14, Widgets.SECONDARY), 6);
-        if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
-            ui.add(layout, ui.text(getString(R.string.unsupported_device), 14, Widgets.ACCENT), 10);
+        String flavor = BuildFlavor.read();
+        Target target = Target.find(Build.VERSION.SDK_INT, Build.FINGERPRINT, flavor);
+        if (target == null) {
+            String notice =
+                    flavor.isEmpty()
+                            ? getString(R.string.unknown_device)
+                            : getString(R.string.unsupported_device, flavor);
+            ui.add(layout, ui.text(notice, 14, Widgets.ACCENT), 10);
         } else {
+            if (!target.tested())
+                ui.add(
+                        layout,
+                        ui.text(
+                                getString(
+                                        R.string.untested_device,
+                                        target.phone(),
+                                        target.rom().label),
+                                14,
+                                Widgets.ACCENT),
+                        10);
             status = addStatus(ui.section(layout, getString(R.string.section_status), 24));
         }
 
@@ -263,7 +281,16 @@ public final class SettingsActivity extends Activity {
         ui.add(layout, ui.text(getString(R.string.footer_hint), 13, Widgets.SECONDARY), 18);
         ui.add(
                 layout,
-                ui.text(getString(R.string.version_line, versionName()), 12, Widgets.SECONDARY),
+                ui.text(
+                        target == null
+                                ? versionName()
+                                : getString(
+                                        R.string.version_line,
+                                        versionName(),
+                                        target.phone(),
+                                        target.rom().label),
+                        12,
+                        Widgets.SECONDARY),
                 10);
     }
 

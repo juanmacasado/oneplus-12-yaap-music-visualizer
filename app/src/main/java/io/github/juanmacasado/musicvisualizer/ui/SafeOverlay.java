@@ -52,14 +52,16 @@ public final class SafeOverlay extends FrameLayout {
     /** Hides at once: PIN, fingerprint, unlocking and every other safety boundary use this. */
     public void hideNow() {
         animate().cancel();
+        boolean shown = getVisibility() == VISIBLE, left = leaving;
         setVisibility(INVISIBLE);
         setAlpha(1f);
-        if (!leaving) return;
         leaving = false;
-        // This can run inside a SystemUI callback, so the rest waits.
+        if (!shown) return;
+        // This can run inside a SystemUI callback, so the rest waits. The bars always go, or the
+        // old ones would show for a moment the next time.
         post(() -> {
             if (getVisibility() == VISIBLE) return;
-            art.clear();
+            if (left) art.clear();
             pulse.clear();
         });
     }

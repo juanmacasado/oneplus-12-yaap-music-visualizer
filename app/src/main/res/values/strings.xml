@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">YAAP Music Visualizer</string>
+    <string name="app_name" translatable="false">OnePlus Music Visualizer</string>
     <string name="settings_subtitle">Album artwork and audio visualizer on the lock screen</string>
-    <string name="unsupported_device">Preview only. This module requires YAAP on OnePlus 12.</string>
+    <string name="unsupported_device">Preview only. This phone or ROM is not supported yet (%1$s).</string>
+    <string name="unknown_device">Preview only. The ROM of this phone could not be identified.</string>
+    <string name="untested_device">Nobody has tested the module on %1$s with %2$s yet. Keep both effects off until you have checked that PIN and fingerprint work, and please report how it goes.</string>
 
     <string name="section_status">Module status</string>
     <string name="status_checking">Checking…</string>
@@ -14,9 +16,9 @@
     <string name="status_update">Update not loaded yet</string>
     <string name="status_update_detail">SystemUI still runs the previous version. Reload SystemUI in your Xposed manager or reboot.</string>
     <string name="status_not_loaded">Not loaded</string>
-    <string name="status_not_loaded_detail">SystemUI did not answer. Enable the module for System UI in your Xposed manager, then reload SystemUI or reboot. This also appears right after updating from 0.4.0-alpha.4 or earlier.</string>
+    <string name="status_not_loaded_detail">SystemUI did not answer. Enable the module for System UI in your Xposed manager, then reload SystemUI or reboot.</string>
     <string name="status_incompatible">Not compatible with this build</string>
-    <string name="status_incompatible_detail">This YAAP build changed something the module needs, so it stays off. Check for a new version, or report it with the diagnostic below.</string>
+    <string name="status_incompatible_detail">This ROM build changed something the module needs, so it stays off. Check for a new version, or report it with the diagnostic below.</string>
     <string name="status_stopped">Stopped after an error</string>
     <string name="status_stopped_detail">The module turned itself off until SystemUI restarts. Reload SystemUI to try again. If it keeps happening, report it with the diagnostic below.</string>
     <string name="status_paused">Paused for safety</string>
@@ -50,7 +52,7 @@
     <string name="haptics_off">Off</string>
     <string name="haptics_with_pulse">Only while Pulse is shown</string>
     <string name="haptics_while_playing">Whenever music plays</string>
-    <string name="bass_haptics_note">A light tick on bass beats. Follows Android\'s media vibration setting. \"Whenever music plays\" keeps listening with the screen off and uses more battery.</string>
+    <string name="bass_haptics_note">A light tick on bass beats. Follows Android\'s media vibration setting and the players chosen below. \"Whenever music plays\" keeps listening with the screen off and uses more battery.</string>
     <string name="color_custom">Custom color</string>
     <string name="color_album">Album artwork, as in Android\'s media player</string>
     <string name="color_album_vivid">Album artwork, most vivid color</string>
@@ -80,7 +82,7 @@
     <string name="players_all">All players</string>
     <string name="disable_effects">Disable both effects</string>
     <string name="footer_hint">Effects appear when music is playing and the lock screen is awake.</string>
-    <string name="version_line">%1$s · OnePlus 12</string>
+    <string name="version_line">%1$s · %2$s · %3$s</string>
     <string name="unknown_version">Unknown version</string>
 
     <!-- Slider readouts. -->

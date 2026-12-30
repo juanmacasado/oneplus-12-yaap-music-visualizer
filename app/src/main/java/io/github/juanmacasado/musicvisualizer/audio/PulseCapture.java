@@ -13,6 +13,8 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import io.github.juanmacasado.musicvisualizer.core.BassBeatDetector;
+import io.github.juanmacasado.musicvisualizer.core.CaptureWatch;
+import io.github.juanmacasado.musicvisualizer.core.CaptureWatch.Verdict;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.FftBands;
 import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
@@ -26,13 +28,19 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Session 0 output FFT, never microphone PCM. All native calls are serialized on one looper.
  *
- * <p>{@link #stop} pauses capture and keeps this object, including the retry delay after a failure.
- * {@link #close} releases the thread and the audio observer.
+ * <p>Silence is not a failure: the capture stays open until the music is heard. When the system
+ * delivers nothing, capture stops and tries again by itself after a delay, for as long as it is
+ * wanted. {@link #stop} pauses capture and keeps this object, including that delay. {@link #close}
+ * releases the thread and the audio observer.
  */
 public final class PulseCapture {
+    private static final long CHECK_MS = 6000, RETRY_MS = 30000;
 
     public interface Listener {
         void onBands(float[] bands);
+
+        /** Capture works, but nothing has been heard yet. */
+        void onSilence();
 
         /** No spectrum can be read; capture waits before trying again. */
         void onUnavailable(String reason);
@@ -58,9 +66,9 @@ public final class PulseCapture {
     private Visualizer visualizer; // audio looper only
     private volatile boolean requested, closed;
     private volatile long generation;
-    private final RetryGate retry =
-            new RetryGate(30000); // main only; bounded retries after errors/no signal
-    private int goodFrames; // audio looper only
+    private final RetryGate retry = new RetryGate(RETRY_MS); // main only
+    private final Runnable again;
+    private final CaptureWatch watch = new CaptureWatch(); // audio looper only
     private long lastFrame;
     private int[] edges; // audio looper only, cached per frame layout
     private int edgesLength, edgesRate, edgesCount;
@@ -99,6 +107,11 @@ public final class PulseCapture {
                         start(value, pkg);
                     }
                 };
+        again =
+                () -> {
+                    if (!closed && !requested && activeOptions != null)
+                        start(activeOptions, player);
+                };
         playbackCallback =
                 new AudioManager.AudioPlaybackCallback() {
                     @Override
@@ -130,7 +143,15 @@ public final class PulseCapture {
                 && preferSession == options.preferPlayerSession
                 && haptics == options.haptics
                 && player.equals(packageName)) return;
-        if (!retry.allows(SystemClock.uptimeMillis())) return;
+        long now = SystemClock.uptimeMillis();
+        if (!retry.allows(now)) {
+            // Starts by itself when the delay ends, with the latest options.
+            activeOptions = options;
+            player = packageName;
+            main.removeCallbacks(again);
+            main.postDelayed(again, retry.remaining(now));
+            return;
+        }
         stop();
         requested = true;
         bars = options.bars;
@@ -160,7 +181,7 @@ public final class PulseCapture {
             while (size > 1024 && size / 2 >= sizes[0]) size /= 2;
             check(candidate.setCaptureSize(size));
             check(candidate.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED));
-            goodFrames = 0;
+            watch.reset();
             lastFrame = 0;
             beats.reset();
             check(
@@ -173,6 +194,7 @@ public final class PulseCapture {
                                 @Override
                                 public void onFftDataCapture(Visualizer v, byte[] data, int rate) {
                                     if (closed || token != generation || !requested) return;
+                                    watch.onDelivery();
                                     long now = SystemClock.uptimeMillis();
                                     if (options.haptics != HapticsMode.OFF
                                             && beats.onFrame(data, now)) vibrate();
@@ -181,8 +203,7 @@ public final class PulseCapture {
                                     float[] frame = bands(data, rate, options);
                                     boolean signal = false;
                                     for (float value : frame) signal |= value > 0;
-                                    if (signal) goodFrames++;
-                                    if (goodFrames >= 3) {
+                                    if (watch.onFrame(signal)) {
                                         latest.set(new Frame(token, frame));
                                         if (posted.compareAndSet(false, true)) main.post(deliver);
                                     }
@@ -197,21 +218,35 @@ public final class PulseCapture {
                 return;
             }
             visualizer = candidate;
-            audio.postDelayed(
-                    () -> {
-                        if (token == generation && requested && goodFrames < 3) {
-                            release();
-                            if (session != 0) open(token, options, 0);
-                            else fail(token, "No measurable FFT after 6 seconds");
-                        }
-                    },
-                    6000);
+            audio.postDelayed(() -> check(token, options, session, false), CHECK_MS);
         } catch (RuntimeException | LinkageError e) {
             dispose(candidate);
             if (session != 0 && token == generation && !closed && requested)
                 open(token, options, 0);
             else fail(token, e.getClass().getSimpleName());
         }
+    }
+
+    /** Runs while the capture is open. {@code silent} is whether silence was already reported. */
+    private void check(long token, Options options, int session, boolean silent) {
+        if (closed || token != generation || !requested) return;
+        Verdict verdict = watch.check();
+        if (verdict != Verdict.HEARD && session != 0) {
+            // The player's own session gives nothing; the output mix may.
+            open(token, options, 0);
+            return;
+        }
+        if (verdict == Verdict.DEAD) {
+            release();
+            fail(token, "No FFT frames");
+            return;
+        }
+        boolean quiet = verdict == Verdict.SILENT;
+        if (quiet && !silent)
+            main.post(() -> {
+                if (!closed && requested && token == generation) listener.onSilence();
+            });
+        audio.postDelayed(() -> check(token, options, session, quiet), CHECK_MS);
     }
 
     private float[] bands(byte[] data, int rate, Options options) {
@@ -260,6 +295,8 @@ public final class PulseCapture {
                 requested = false;
                 retry.fail(SystemClock.uptimeMillis());
                 latest.set(null);
+                main.removeCallbacks(again);
+                if (!closed) main.postDelayed(again, RETRY_MS);
                 listener.onUnavailable(reason);
             }
         });
@@ -269,6 +306,7 @@ public final class PulseCapture {
         requested = false;
         generation++;
         latest.set(null);
+        main.removeCallbacks(again);
         main.removeCallbacks(deliver);
         posted.set(false);
         if (!closed) audio.post(this::release);

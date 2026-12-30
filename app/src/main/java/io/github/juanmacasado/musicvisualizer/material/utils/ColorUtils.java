@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Modified for YAAP Music Visualizer: package renamed from hct/utils. Upstream:
+ * Modified for OnePlus Music Visualizer: package renamed from hct/utils. Upstream:
  * https://github.com/material-foundation/material-color-utilities (java/, commit fac5217ed82f).
  */
 

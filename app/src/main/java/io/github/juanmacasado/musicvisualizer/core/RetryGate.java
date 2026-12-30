@@ -16,6 +16,11 @@ public final class RetryGate {
         return !failed || nowMillis - failedAt >= delayMillis;
     }
 
+    /** How long until {@link #allows} is true again; 0 when it already is. */
+    public long remaining(long nowMillis) {
+        return failed ? Math.max(0, delayMillis - (nowMillis - failedAt)) : 0;
+    }
+
     public void fail(long nowMillis) {
         failed = true;
         failedAt = nowMillis;

@@ -14,10 +14,11 @@ import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 import io.github.juanmacasado.musicvisualizer.config.StatusReporter;
+import io.github.juanmacasado.musicvisualizer.core.BuildFlavor;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.ModuleStatus.State;
 import io.github.juanmacasado.musicvisualizer.core.StartupGuard;
-import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
+import io.github.juanmacasado.musicvisualizer.core.Target;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
 import java.io.File;
 import java.lang.reflect.Constructor;
@@ -50,10 +51,16 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
                 || !Constants.SYSTEMUI_PACKAGE.equals(p.packageName)
                 || !p.packageName.equals(p.processName)) return;
         installed = true;
-        if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
+        Target target = Target.find(Build.VERSION.SDK_INT, Build.FINGERPRINT, BuildFlavor.read());
+        if (target == null) {
             ModuleLog.i("Unsupported ROM or device; no hooks installed");
             return;
         }
+        ModuleLog.i(
+                target.phone()
+                        + ", "
+                        + target.rom().label
+                        + (target.tested() ? "" : "; not tested yet"));
         StartupGuard guard = startupGuard(p);
         boolean mayRun = guard.begin();
         status = new StatusReporter(modulePath, guard);
@@ -198,7 +205,7 @@ public final class EntryPoint implements IXposedHookLoadPackage, IXposedHookZygo
      */
     private StartupGuard startupGuard(XC_LoadPackage.LoadPackageParam p) {
         String data = p.appInfo == null ? null : p.appInfo.deviceProtectedDataDir;
-        File file = data == null ? null : new File(data, "files/yaap-music-visualizer.startup");
+        File file = data == null ? null : new File(data, "files/oneplus-music-visualizer.startup");
         return new StartupGuard(file, modulePath + " " + Build.TIME);
     }
 

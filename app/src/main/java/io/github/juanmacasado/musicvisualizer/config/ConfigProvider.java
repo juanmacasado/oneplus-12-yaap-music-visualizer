@@ -92,7 +92,7 @@ public final class ConfigProvider extends ContentProvider {
     @Override
     public String getType(Uri u) {
         enforceReader();
-        return "vnd.android.cursor.item/vnd.yaap.config";
+        return "vnd.android.cursor.item/vnd.musicvisualizer.config";
     }
 
     @Override

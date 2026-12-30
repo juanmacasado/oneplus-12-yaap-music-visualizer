@@ -1,8 +1,24 @@
 # Changelog
 
-Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](https://semver.org/); release notes for each tag are in [docs/releases](docs/releases).
+Notable changes to OnePlus Music Visualizer, called YAAP Music Visualizer up to 0.4.0-beta.3. Versions follow [Semantic Versioning](https://semver.org/); release notes for each tag are in [docs/releases](docs/releases).
 
 ## Unreleased
+
+### Added
+
+- **More phones.** The module, now called **OnePlus Music Visualizer**, also recognizes OnePlus phones with a fingerprint sensor under the screen running **LineageOS** (Android 15 to 17), **Infinity-X** (Android 17) or YAAP. Only the OnePlus 12 with YAAP and the OnePlus 7 with Infinity-X are tested; on the others the app says that nobody has tried it yet.
+- **OnePlus 7** support comes from LineageOS Music Visualizer 0.1.0-beta.1, which this version replaces. On ROMs that draw their own lock screen artwork, such as Infinity-X, the effects go over it.
+- The app shows the phone and the ROM next to its version, and the diagnostic includes the build flavor.
+
+### Changed
+
+- "Whenever music plays" vibration now follows the players chosen in **Show for**.
+
+### Fixed
+
+- The bars no longer stay off when a song starts with more than six seconds of silence.
+- After an audio error, the bars come back by themselves instead of waiting for the next lock screen event.
+- The bars of the previous time no longer show for a moment when the effects come back.
 
 ## 0.4.0-beta.3 – 2026-12-30
 

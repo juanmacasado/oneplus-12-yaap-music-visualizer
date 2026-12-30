@@ -7,11 +7,11 @@ cd "$project_dir"
 sdk_dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 build_dir=${1:?Usage: build-sdk.sh /absolute/path/to/new-output-directory}
 api_jar=${XPOSED_API_JAR:?Point XPOSED_API_JAR to the official Xposed API 82 jar}
-build_type=${YME_BUILD_TYPE:-debug}
+build_type=${OMV_BUILD_TYPE:-debug}
 aapt_flags=()
 case "$build_type" in
     debug)
-        signing_key=${YME_SIGNING_KEY:?Point YME_SIGNING_KEY to the local debug keystore}
+        signing_key=${OMV_SIGNING_KEY:?Point OMV_SIGNING_KEY to the local debug keystore}
         [[ -f "$signing_key" ]]
         aapt_flags+=(--debug-mode)
         ;;
@@ -74,16 +74,16 @@ with ZipFile(build / 'resources.apk') as resources, ZipFile(build / 'unaligned.a
 PY
 "$tools_dir/zipalign" -f 4 "$build_dir/unaligned.apk" "$build_dir/aligned.apk"
 if [[ "$build_type" == release ]]; then
-    mv -- "$build_dir/aligned.apk" "$build_dir/YAAP-Music-Visualizer-unsigned.apk"
-    python3 scripts/check-apk.py "$build_dir/YAAP-Music-Visualizer-unsigned.apk"
-    sha256sum "$build_dir/YAAP-Music-Visualizer-unsigned.apk"
+    mv -- "$build_dir/aligned.apk" "$build_dir/OnePlus-Music-Visualizer-unsigned.apk"
+    python3 scripts/check-apk.py "$build_dir/OnePlus-Music-Visualizer-unsigned.apk"
+    sha256sum "$build_dir/OnePlus-Music-Visualizer-unsigned.apk"
     exit 0
 fi
 
 "$tools_dir/apksigner" sign --ks "$signing_key" --ks-key-alias androiddebugkey --ks-pass pass:android \
     --key-pass pass:android --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
-    --v4-signing-enabled false --out "$build_dir/YAAP-Music-Visualizer.apk" "$build_dir/aligned.apk"
-"$tools_dir/zipalign" -c 4 "$build_dir/YAAP-Music-Visualizer.apk"
-"$tools_dir/apksigner" verify --verbose --print-certs "$build_dir/YAAP-Music-Visualizer.apk"
-python3 scripts/check-apk.py "$build_dir/YAAP-Music-Visualizer.apk"
-sha256sum "$build_dir/YAAP-Music-Visualizer.apk"
+    --v4-signing-enabled false --out "$build_dir/OnePlus-Music-Visualizer.apk" "$build_dir/aligned.apk"
+"$tools_dir/zipalign" -c 4 "$build_dir/OnePlus-Music-Visualizer.apk"
+"$tools_dir/apksigner" verify --verbose --print-certs "$build_dir/OnePlus-Music-Visualizer.apk"
+python3 scripts/check-apk.py "$build_dir/OnePlus-Music-Visualizer.apk"
+sha256sum "$build_dir/OnePlus-Music-Visualizer.apk"
