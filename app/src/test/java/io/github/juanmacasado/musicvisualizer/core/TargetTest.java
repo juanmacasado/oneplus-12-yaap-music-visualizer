@@ -8,7 +8,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import io.github.juanmacasado.musicvisualizer.core.Target.Family;
-import java.util.HashSet;
 import org.junit.Test;
 
 public final class TargetTest {
@@ -69,10 +68,6 @@ public final class TargetTest {
             assertEquals(Family.YAAP, other("yaap_" + phone + "-user").family());
             assertTrue(phone, lineage("lineage_" + phone + "-user").phone().startsWith("OnePlus "));
         }
-        assertEquals(
-                "two phones with the same name",
-                Target.PHONES.size(),
-                new HashSet<>(Target.PHONES.values()).size());
     }
 
     @Test

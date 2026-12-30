@@ -35,8 +35,7 @@ public final class NotificationArtwork {
             if (!Process.myUserHandle().equals(status.getUser())
                     || !player.equals(status.getPackageName())) return null;
             Notification notification = status.getNotification();
-            if (notification.visibility == Notification.VISIBILITY_SECRET
-                    || notification.extras == null) return null;
+            if (!mayUse(notification.visibility) || notification.extras == null) return null;
             if (!token.equals(
                     notification.extras.getParcelable(
                             Notification.EXTRA_MEDIA_SESSION, MediaSession.Token.class)))
@@ -51,6 +50,14 @@ public final class NotificationArtwork {
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * Private is the default of Android for every notification, and SystemUI still shows the
+     * artwork of a private one in its lock screen media player. Only a secret one is left out.
+     */
+    static boolean mayUse(int visibility) {
+        return visibility != Notification.VISIBILITY_SECRET;
     }
 
     private static Icon fromMediaData(

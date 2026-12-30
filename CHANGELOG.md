@@ -4,6 +4,21 @@ Notable changes to OnePlus Music Visualizer, called YAAP Music Visualizer up to 
 
 ## Unreleased
 
+## 0.5.0-beta.3 – 2026-12-30
+
+### Added
+
+- **OnePlus 13T**, **OnePlus Nord 6** and the `guacamoleg` variant of the **OnePlus 7 Pro 5G** are recognized. Nobody has tested them yet.
+
+### Fixed
+
+- **Prefer player audio session** no longer stays with the sound of the whole phone after a song that starts in silence.
+- Nothing stays registered in SystemUI if the module cannot start.
+
+### Changed
+
+- The README says that only the listed phones are supported.
+
 ## 0.5.0-beta.2 – 2026-12-30
 
 ### Changed

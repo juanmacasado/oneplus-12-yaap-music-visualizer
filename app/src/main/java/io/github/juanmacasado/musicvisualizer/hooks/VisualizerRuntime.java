@@ -177,49 +177,60 @@ public final class VisualizerRuntime {
         try {
             context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
             receiverRegistered = true;
+            config =
+                    new ConfigClient(
+                            context,
+                            main,
+                            (value, primary, lockscreen) ->
+                                    guarded(() -> {
+                                        boolean changed =
+                                                firstSnapshot
+                                                        || options.art != value.art
+                                                        || options.pulse != value.pulse
+                                                        || primaryUser != primary
+                                                        || !privacy.equals(lockscreen);
+                                        options = value;
+                                        primaryUser = primary;
+                                        privacy = lockscreen;
+                                        status.active();
+                                        if (changed) {
+                                            firstSnapshot = false;
+                                            ModuleLog.i(
+                                                    "Config applied; art="
+                                                            + value.art
+                                                            + " pulse="
+                                                            + value.pulse
+                                                            + " primaryUser="
+                                                            + primary
+                                                            + " lockscreenMedia="
+                                                            + lockscreen.mayShowMedia()
+                                                            + " lockscreenArtwork="
+                                                            + lockscreen.mayShowArtwork());
+                                        }
+                                        if (overlay != null) {
+                                            overlay.art.configure(value);
+                                            overlay.pulse.configure(value, pulseTint(), false);
+                                        }
+                                        surfaceChanged();
+                                    }));
         } catch (RuntimeException e) {
+            // Nobody will close an object that was never built.
             closed = true;
             root.removeOnLayoutChangeListener(layoutListener);
             stopWatchingPlayback();
+            stopReceiving();
             artwork.close();
             throw e;
         }
-        config =
-                new ConfigClient(
-                        context,
-                        main,
-                        (value, primary, lockscreen) ->
-                                guarded(() -> {
-                                    boolean changed =
-                                            firstSnapshot
-                                                    || options.art != value.art
-                                                    || options.pulse != value.pulse
-                                                    || primaryUser != primary
-                                                    || !privacy.equals(lockscreen);
-                                    options = value;
-                                    primaryUser = primary;
-                                    privacy = lockscreen;
-                                    status.active();
-                                    if (changed) {
-                                        firstSnapshot = false;
-                                        ModuleLog.i(
-                                                "Config applied; art="
-                                                        + value.art
-                                                        + " pulse="
-                                                        + value.pulse
-                                                        + " primaryUser="
-                                                        + primary
-                                                        + " lockscreenMedia="
-                                                        + lockscreen.mayShowMedia()
-                                                        + " lockscreenArtwork="
-                                                        + lockscreen.mayShowArtwork());
-                                    }
-                                    if (overlay != null) {
-                                        overlay.art.configure(value);
-                                        overlay.pulse.configure(value, pulseTint(), false);
-                                    }
-                                    surfaceChanged();
-                                }));
+    }
+
+    private void stopReceiving() {
+        if (!receiverRegistered) return;
+        receiverRegistered = false;
+        try {
+            context.unregisterReceiver(receiver);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private void stopWatchingPlayback() {
@@ -656,11 +667,7 @@ public final class VisualizerRuntime {
         artwork.close();
         config.close();
         root.removeOnLayoutChangeListener(layoutListener);
-        if (receiverRegistered)
-            try {
-                context.unregisterReceiver(receiver);
-            } catch (RuntimeException ignored) {
-            }
+        stopReceiving();
         if (overlay != null) {
             overlay.art.clear();
             overlay.pulse.clear();

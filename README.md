@@ -31,13 +31,13 @@ Full-screen album artwork and a real FFT audio visualizer on the lock screen of 
 
 | ROM | Tested on | Not tested yet |
 | --- | --- | --- |
-| **LineageOS and ROMs based on it**, such as Infinity-X, crDroid and Evolution X | OnePlus 7 with Infinity-X | All other phones and ROMs of the family |
-| **YAAP** | OnePlus 12 | All other phones |
+| **LineageOS and ROMs based on it**, such as Infinity-X, crDroid and Evolution X | OnePlus 7 with Infinity-X | The rest of the list below, and the other ROMs of the family |
+| **YAAP** | OnePlus 12 | The rest of the list below |
 
-Android 15 to 17, on the phones with a fingerprint sensor under the screen:
+The module only loads on these phones, with Android 15 to 17. All of them have a fingerprint sensor under the screen, but a phone with one that is not here, such as the OnePlus 10 series, is not supported yet:
 
-- **Numbered series:** 6T, 7, 7 Pro, 7 Pro 5G, 7T, 7T Pro, 8, 8 Pro, 8T, 9, 9 Pro, 9R, 9RT, 11, 12, 12R, 13, 13R, 15 and 15T.
-- **Nord:** Nord, CE 5G, N20, CE4, 4 and 5.
+- **Numbered series:** 6T, 7, 7 Pro, 7 Pro 5G, 7T, 7T Pro, 8, 8 Pro, 8T, 9, 9 Pro, 9R, 9RT, 11, 12, 12R, 13, 13R, 13T, 15 and 15T.
+- **Nord:** Nord, CE 5G, N20, CE4, 4, 5 and 6.
 - **Ace:** 3, 3V, 3 Pro, 5, 5 Pro and 6.
 
 On a phone or ROM that is **not tested yet**, the app says so. Each ROM changes SystemUI, so a test on one does not vouch for the others. The module checks SystemUI before it does anything and stays off when something does not match, but nobody has seen it run there. [Tell us how it goes](https://github.com/juanmacasado/oneplus-music-visualizer/issues/new/choose), also when it just works.

@@ -13,6 +13,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import io.github.juanmacasado.musicvisualizer.core.BassBeatDetector;
+import io.github.juanmacasado.musicvisualizer.core.CaptureSession;
 import io.github.juanmacasado.musicvisualizer.core.CaptureWatch;
 import io.github.juanmacasado.musicvisualizer.core.CaptureWatch.Verdict;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
@@ -164,17 +165,20 @@ public final class PulseCapture {
         long token = ++generation;
         audio.post(() -> {
             int session =
-                    options.preferPlayerSession ? SessionResolver.select(context, packageName) : 0;
-            open(token, options, session);
+                    options.preferPlayerSession
+                            ? SessionResolver.select(context, packageName)
+                            : CaptureSession.OUTPUT_MIX;
+            open(token, options, CaptureSession.startingAt(session), false);
         });
     }
 
-    private void open(long token, Options options, int session) {
+    /** {@code silent} is whether silence was already reported. */
+    private void open(long token, Options options, CaptureSession session, boolean silent) {
         if (closed || token != generation || !requested) return;
         release();
         Visualizer candidate = null;
         try {
-            candidate = new Visualizer(session);
+            candidate = new Visualizer(session.id());
             check(candidate.setEnabled(false));
             int[] sizes = Visualizer.getCaptureSizeRange();
             int size = sizes[1];
@@ -194,6 +198,7 @@ public final class PulseCapture {
                                 @Override
                                 public void onFftDataCapture(Visualizer v, byte[] data, int rate) {
                                     if (closed || token != generation || !requested) return;
+                                    if (v != visualizer) return; // queued before a switch
                                     watch.onDelivery();
                                     long now = SystemClock.uptimeMillis();
                                     if (options.haptics != HapticsMode.OFF
@@ -218,25 +223,22 @@ public final class PulseCapture {
                 return;
             }
             visualizer = candidate;
-            audio.postDelayed(() -> check(token, options, session, false), CHECK_MS);
+            audio.postDelayed(() -> check(token, options, session, silent), CHECK_MS);
         } catch (RuntimeException | LinkageError e) {
             dispose(candidate);
-            if (session != 0 && token == generation && !closed && requested)
-                open(token, options, 0);
+            CaptureSession next = session.after(Verdict.DEAD);
+            if (next != null && token == generation && !closed && requested)
+                open(token, options, next, silent);
             else fail(token, e.getClass().getSimpleName());
         }
     }
 
-    /** Runs while the capture is open. {@code silent} is whether silence was already reported. */
-    private void check(long token, Options options, int session, boolean silent) {
+    /** Runs while the capture is open. */
+    private void check(long token, Options options, CaptureSession session, boolean silent) {
         if (closed || token != generation || !requested) return;
         Verdict verdict = watch.check();
-        if (verdict != Verdict.HEARD && session != 0) {
-            // The player's own session gives nothing; the output mix may.
-            open(token, options, 0);
-            return;
-        }
-        if (verdict == Verdict.DEAD) {
+        CaptureSession next = session.after(verdict);
+        if (next == null) {
             release();
             fail(token, "No FFT frames");
             return;
@@ -246,7 +248,9 @@ public final class PulseCapture {
             main.post(() -> {
                 if (!closed && requested && token == generation) listener.onSilence();
             });
-        audio.postDelayed(() -> check(token, options, session, quiet), CHECK_MS);
+        if (next.equals(session))
+            audio.postDelayed(() -> check(token, options, session, quiet), CHECK_MS);
+        else open(token, options, next, quiet);
     }
 
     private float[] bands(byte[] data, int rate, Options options) {
